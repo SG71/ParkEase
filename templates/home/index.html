@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <title>ParkEase - Home</title>
+</head>
+<body>
+
+  <!-- Navbar -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+    <div class="container-fluid">
+        <a class="navbar-brand" href="#">ParkEase</a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarContent" aria-controls="navbarContent" aria-expanded="false" aria-label="Toggle navigation">
+        <span class="navbar-toggler-icon"></span>
+        </button>
+
+        <div class="collapse navbar-collapse justify-content-end" id="navbarContent">
+            <ul class="navbar-nav mb-2 mb-lg-0">
+            <li class="nav-item">
+                <a class="nav-link" href="#">Registration</a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" href="#">Login</a>
+            </li>
+            </ul>
+        </div>
+    </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section class="container my-5 text-center">
+    <h1>Welcome to ParkEase</h1>
+    <p class="lead">
+      Your smart solution for hassle-free vehicle parking. Find, reserve, and pay for parking easily in real-time.
+    </p>
+    </section>
+
+    <!-- Features Section -->
+    <section class="container my-5">
+    <h2 class="text-center mb-4">Why Choose ParkEase?</h2>
+    <div class="row text-center">
+        <div class="col-md-4 mb-4">
+            <div class="card h-100 border border-dark rounded shadow-sm">
+                <img src="{{ url_for('static', filename='images/easy search.avif') }}"class="card-img-top img-fluid" style="height: 200px; object-fit: cover;" alt="Easy Search">
+                <div class="card-body">
+                    <h5 class="card-title">Easy Search</h5>
+                    <p class="card-text">Find parking spots near you or at your destination quickly and efficiently.</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 mb-4">
+            <div class="card h-100 border border-dark rounded shadow-sm">
+                <img src="{{ url_for('static', filename='images/real time availability.jpg') }}" class="card-img-top img-fluid" style="height: 200px; object-fit: cover;" alt="Real-Time Availability">
+                <div class="card-body">
+                    <h5 class="card-title">Real-Time Availability</h5>
+                    <p class="card-text">See live parking availability and reserve your spot before you arrive.</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 mb-4">
+            <div class="card h-100 border border-dark rounded shadow-sm">
+                <img src="{{ url_for('static', filename='images/secure payment.jpg') }}" class="card-img-top img-fluid" style="height: 200px; object-fit: cover;" alt="Secure Payments">
+                <div class="card-body">
+                    <h5 class="card-title">Secure Payments</h5>
+                    <p class="card-text">Make fast and secure payments directly from your phone.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    </section>
+
+
+    <!-- Footer -->
+    <footer class="bg-dark text-light py-4">
+    <div class="container">
+        <div class="row">
+            <div class="col-md-6">
+                <h5>ParkEase</h5>
+                <p>Your trusted parking partner in cities across the country.</p>
+            </div>
+            <div class="col-md-3">
+                <h6>Contact Us</h6>
+                <p>Email: support@parkease.com</p>
+                <p>Phone: +91 95874 77772</p>
+            </div>
+        </div>
+        <hr class="bg-light" />
+        <div class="text-center">
+            &copy; 2025 ParkEase. All rights reserved.
+        </div>
+    </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

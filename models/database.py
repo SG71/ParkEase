@@ -95,7 +95,7 @@ def init_db():
         spot_id INTEGER NOT NULL,
         user_id INTEGER NOT NULL,
         lot_id INTEGER NOT NULL,
-        parking_timestamp TEXT DEFAULT (CURRENT_TIMESTAMP),
+        parking_timestamp TEXT DEFAULT (datetime('now','localtime')),
         parking_cost_per_unit_time REAL NOT NULL,
         FOREIGN KEY (spot_id) REFERENCES parking_spot(id),
         FOREIGN KEY (user_id) REFERENCES users(id),
@@ -109,7 +109,7 @@ def init_db():
         spot_id INTEGER NOT NULL,
         user_id INTEGER NOT NULL,
         lot_id INTEGER NOT NULL,
-        parking_timestamp TEXT DEFAULT (CURRENT_TIMESTAMP),
+        parking_timestamp TEXT DEFAULT (datetime('now','localtime')),
         leaving_timestamp TEXT,
         parking_cost_per_unit_time REAL NOT NULL,
         FOREIGN KEY (spot_id) REFERENCES parking_spot(id),
@@ -124,9 +124,9 @@ def init_db():
     WHEN OLD.status = 'O' AND NEW.status = 'A'
     BEGIN
         UPDATE parking_booking_archive
-        SET leaving_timestamp = CURRENT_TIMESTAMP
+        SET leaving_timestamp = datetime('now','localtime')
         WHERE lot_id = NEW.lot_id 
-        AND spot_id = NEW.id
+        AND spot_id = NEW.id;
     END;
     """)
 
