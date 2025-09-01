@@ -1,0 +1,16 @@
+body {
+  background-color: #1e293b; /* dark blue-gray */
+  color: white;
+}
+
+.dashboard-card {
+  background-color: #334155;
+  color: white;
+  border: 1px solid #475569;
+  box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+  transition: transform 0.2s ease;
+}
+
+.dashboard-card:hover {
+  transform: translateY(-5px);
+}

@@ -1,0 +1,9 @@
+.card {
+    border: 1px solid #ccc;
+    border-radius: 8px;
+    transition: transform 0.2s ease-in-out;
+}
+
+.card:hover {
+    transform: scale(1.02);
+}

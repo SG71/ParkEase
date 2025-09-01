@@ -1,0 +1,20 @@
+body {
+    background-color: #1e2a38;
+    color: white;
+}
+
+.create-lot-card {
+    background-color: #2f3e4d;
+    border: 1px solid #444;
+    padding: 30px;
+    border-radius: 8px;
+    color: white;
+}
+
+.form-label {
+    color: #ddd;
+}
+
+.form-control {
+    background-color: #f8f9fa;
+}

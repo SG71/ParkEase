@@ -9,22 +9,13 @@ def init_db():
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         name VARCHAR(100) NOT NULL,
         email VARCHAR(30) NOT NULL UNIQUE,
-        password VARCHAR(15) NOT NULL,
+        password TEXT NOT NULL,
         phone_no VARCHAR(10) NOT NULL UNIQUE,
         city TEXT NOT NULL,
         state TEXT NOT NULL,
         address TEXT NOT NULL,
         pincode TEXT NOT NULL
         )
-    """)
-
-    c.execute("""
-    CREATE TRIGGER password_length
-    BEFORE INSERT ON users
-    WHEN LENGTH(NEW.password) > 15
-    BEGIN
-        SELECT RAISE(FAIL , 'Password exceeds 15 character limit');
-    END;
     """)
 
     c.execute("""
