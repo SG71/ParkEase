@@ -41,7 +41,7 @@ def admin_login():
         if admin:
             session['admin'] = admin['username']
             flash("Admin login successful!", "success")
-            return redirect(url_for('admindashboard'))  
+            return redirect(url_for('admin.admindashboard'))  
         else:
             flash("Incorrect username or password. Please try again.", "danger")
 
