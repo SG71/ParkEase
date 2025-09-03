@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Create Parking Lot - ParkEase</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/manageoptionStyle.css') }}" />
+</head>
+<body>
+
+<div class="container my-5">
+    <div class="row justify-content-center">
+        <div class="col-md-7">
+            <div class="create-lot-card">
+                <h2 class="text-center mb-4">Create Parking Lot</h2>
+                <form action="{{ url_for('create_lot.createlot') }}" method="POST">
+
+                <div class="mb-3">
+                    <label for="location_name" class="form-label">Location Name</label>
+                    <input type="text" class="form-control" id="location_name" name="location_name" required />
+                </div>
+
+                <div class="mb-3">
+                    <label for="address" class="form-label">Full Address</label>
+                    <textarea class="form-control" id="address" name="address" rows="2" required></textarea>
+                </div>
+
+                <div class="mb-3">
+                    <label for="city" class="form-label">City</label>
+                    <input type="text" class="form-control" id="city" name="city" required />
+                </div>
+
+                <div class="mb-3">
+                    <label for="state" class="form-label">State</label>
+                    <input type="text" class="form-control" id="state" name="state" required />
+                </div>
+
+                <div class="mb-3">
+                    <label for="pincode" class="form-label">Pincode</label>
+                    <input type="text" class="form-control" id="pincode" name="pincode" required />
+                </div>
+
+                <div class="mb-3">
+                    <label for="total_no_of_spots" class="form-label">Total Number of Spots</label>
+                    <input type="number" class="form-control" id="total_no_of_spots" name="total_no_of_spots" min="1" required />
+                </div>
+
+                <div class="mb-3">
+                    <label for="price" class="form-label">Price per Hour (₹)</label>
+                    <input type="number" step="0.01" class="form-control" id="price" name="price" required />
+                </div>
+
+                <div class="d-grid">
+                    <button type="submit" class="btn btn-success">Create Lot</button>
+                </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

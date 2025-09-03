@@ -2,6 +2,7 @@
     border: 1px solid #ccc;
     border-radius: 8px;
     transition: transform 0.2s ease-in-out;
+    color: lightgreen;
 }
 
 .card:hover {

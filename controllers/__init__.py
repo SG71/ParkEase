@@ -3,6 +3,8 @@ from .home import home_bp
 from .registration import register_bp
 from .logout import logout_bp
 from .dashboard import admindashboard_bp , userdashboard_bp
+from .lotmanagement import lot_bp, create_lot_bp, edit_lot_bp, edit_price_bp, edit_count_bp, delete_lot_bp
+from .lotspot import view_lot_bp
 
 def register_blueprints(app):
     app.register_blueprint(user_login_bp)
@@ -12,3 +14,10 @@ def register_blueprints(app):
     app.register_blueprint(logout_bp)
     app.register_blueprint(userdashboard_bp)
     app.register_blueprint(admindashboard_bp)
+    app.register_blueprint(lot_bp)
+    app.register_blueprint(create_lot_bp)
+    app.register_blueprint(edit_lot_bp)
+    app.register_blueprint(edit_price_bp)
+    app.register_blueprint(edit_count_bp)
+    app.register_blueprint(delete_lot_bp)
+    app.register_blueprint(view_lot_bp)

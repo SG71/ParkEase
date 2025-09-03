@@ -1,4 +1,4 @@
-from flask import Blueprint, render_template, request, session, redirect, url_for, flash
+from flask import Blueprint, render_template, session, redirect, url_for, flash
 import sqlite3
 
 admindashboard_bp = Blueprint('admin' , __name__)
@@ -6,10 +6,18 @@ userdashboard_bp = Blueprint('user', __name__)
 
 @admindashboard_bp.route('/admindashboard')
 def admindashboard():
+    if not session:
+        flash("Please login" , "info")
+        return redirect(url_for('adminlogin.admin_login'))
+    
     return render_template('dashboard/admindashboard.html')
 
 @userdashboard_bp.route('/userdashboard/')
 def userdashboard():
+    if not session:
+        flash("Please login" , "info")
+        return redirect(url_for('userlogin.user_login'))
+    
     conn = sqlite3.connect('database.db')
     c = conn.cursor()
 

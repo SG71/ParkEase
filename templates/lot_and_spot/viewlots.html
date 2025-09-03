@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Parking Lot Details - ParkEase</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/viewlotsStyle.css') }}" />
+</head>
+<body>
+
+<div class="container my-5">
+    <h2 class="text-center text-white mb-4">Parking Lot Details & Spot Status</h2>
+
+    {% for lot in lots %}
+    <div class="card mb-4">
+        <div class="card-header bg-dark text-white">
+            <strong>{{ lot.location_name }}</strong> - ₹{{ lot.price }}/hr
+        </div>
+        <div class="card-body">
+            <p><strong>Address:</strong> {{ lot.address }}, {{ lot.city }}, {{ lot.state }} - {{ lot.pincode }}</p>
+            <p><strong>Total Spots:</strong> {{ lot.total_no_of_spots }}</p>
+            <p><strong>Spot Status:</strong></p>
+            <div class="d-flex flex-wrap">
+                {% for spot in lot.spots %}
+                <div class="badge me-2 mb-2 {{ 'bg-success' if spot.status == 'A' else 'bg-danger' }}">
+                    Spot {{ spot.id }} - {{ 'Available' if spot.status == 'A' else 'Occupied' }}
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="alert alert-warning text-center">No parking lots available.</div>
+    {% endfor %}
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

@@ -39,7 +39,7 @@
                     <div class="card-body">
                         <h5 class="card-title">Manage Parking Lots</h5>
                         <p class="card-text">Create, edit, or delete parking lots from the system.</p>
-                        <a href="#" class="btn btn-primary">Manage Lots</a>
+                        <a href="{{ url_for('lot.managelots') }}" class="btn btn-primary">Manage Lots</a>
                     </div>
                 </div>
             </div>
@@ -50,18 +50,7 @@
                     <div class="card-body">
                         <h5 class="card-title">View Lot Details</h5>
                         <p class="card-text">Check all parking lots and spot availability.</p>
-                        <a href="#" class="btn btn-primary">View Lots</a>
-                    </div>
-                </div>
-            </div>
-
-            <!-- View Spot Details -->
-            <div class="col-md-6">
-                <div class="card text-dark">
-                    <div class="card-body">
-                        <h5 class="card-title">Parking Spot Details</h5>
-                        <p class="card-text">See current status of all individual parking spots.</p>
-                        <a href="#" class="btn btn-primary">View Spots</a>
+                        <a href="{{ url_for('view_lots.viewlots') }}" class="btn btn-primary">View Lots</a>
                     </div>
                 </div>
             </div>

@@ -36,7 +36,7 @@ def register():
 
             flash("Registration successful! You are now logged in.", "success")
             session['user_id'] = user_id
-            return redirect(url_for('userdashboard'))
+            return redirect(url_for('user.userdashboard'))
 
         except sqlite3.IntegrityError as e:
             error_message = str(e)
@@ -50,7 +50,7 @@ def register():
             else:
                 flash("Registration failed. Please try again.", "danger")
 
-            return redirect(url_for('register'))
+            return redirect(url_for('signin.register'))
 
     return render_template('register/registration.html')
 
