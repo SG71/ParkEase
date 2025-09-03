@@ -17,6 +17,14 @@
         </button>
 
         <div class="collapse navbar-collapse justify-content-end" id="navbarContent">
+
+            <form action="/search" class="d-flex me-5" role="search" method="POST">
+                <div class="d-flex flex-column">
+                    <input class="form-control me-2" name="user_id" type="search" placeholder="Search Record with ID" aria-label="Search"/>
+                </div>
+                <button class="btn btn-outline-success ms-2" type="submit">Search</button>
+            </form>
+
             <ul class="navbar-nav mb-2 mb-lg-0">
             <li class="nav-item">
                 <a class="nav-link" href="{{ url_for('home.index') }}">Logout</a>
@@ -26,6 +34,19 @@
     </div>
     </nav>
 
+    <div class="container mt-2">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                <div class="alert alert-{{ category }} alert-dismissible fade show mt-2 w-100" role="alert">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+    </div>
+    
     <div class="container my-5">
         <div class="text-center mb-4">
             <h1>Admin Dashboard</h1>
@@ -60,8 +81,8 @@
                 <div class="card text-dark">
                     <div class="card-body">
                         <h5 class="card-title">View Users</h5>
-                        <p class="card-text">Browse all users, their details, and current parking usage.</p>
-                        <a href="#" class="btn btn-primary">View Users</a>
+                        <p class="card-text">Browse all users, their details.</p>
+                        <a href="{{ url_for('view_user.userdetails') }}" class="btn btn-primary">View Users</a>
                     </div>
                 </div>
             </div>
@@ -71,8 +92,18 @@
                 <div class="card text-dark">
                     <div class="card-body">
                         <h5 class="card-title">Parking Record Details</h5>
-                        <p class="card-text">Record of all parking bookings.</p>
-                        <a href="#" class="btn btn-primary">View Spots</a>
+                        <p class="card-text">Record of all archived parking bookings.</p>
+                        <a href="{{ url_for('archivedparkingrecord.archiverecorddetails')}}" class="btn btn-primary">View Records</a>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-6">
+                <div class="card text-dark">
+                    <div class="card-body">
+                        <h5 class="card-title">Parking Record Details</h5>
+                        <p class="card-text">Record of all active parking bookings.</p>
+                        <a href="{{ url_for('activeparkingrecord.activerecorddetails')}}" class="btn btn-primary">View Records</a>
                     </div>
                 </div>
             </div>

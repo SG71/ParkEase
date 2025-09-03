@@ -12,13 +12,14 @@ def admindashboard():
     
     return render_template('dashboard/admindashboard.html')
 
-@userdashboard_bp.route('/userdashboard/')
+@userdashboard_bp.route('/userdashboard')
 def userdashboard():
     if not session:
-        flash("Please login" , "info")
+        flash("Please login", "info")
         return redirect(url_for('userlogin.user_login'))
-    
+
     conn = sqlite3.connect('database.db')
+    conn.row_factory = sqlite3.Row  
     c = conn.cursor()
 
     user_id = session.get('user_id')
@@ -28,10 +29,7 @@ def userdashboard():
         WHERE user_id = ? 
     """, (user_id,))
     
-    rows = c.fetchall()
-    columns = [desc[0] for desc in c.description]
-
-    spot_data = [dict(zip(columns, row)) for row in rows]
+    spot_data = c.fetchall() 
 
     conn.close()
 

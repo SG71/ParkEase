@@ -5,6 +5,9 @@ from .logout import logout_bp
 from .dashboard import admindashboard_bp , userdashboard_bp
 from .lotmanagement import lot_bp, create_lot_bp, edit_lot_bp, edit_price_bp, edit_count_bp, delete_lot_bp
 from .lotspot import view_lot_bp
+from .viewusers import view_user_bp
+from .record import archived_parking_record_bp, active_parking_record_bp
+from .searchuser import search_user_bp
 
 def register_blueprints(app):
     app.register_blueprint(user_login_bp)
@@ -21,3 +24,8 @@ def register_blueprints(app):
     app.register_blueprint(edit_count_bp)
     app.register_blueprint(delete_lot_bp)
     app.register_blueprint(view_lot_bp)
+    app.register_blueprint(view_user_bp)
+    app.register_blueprint(archived_parking_record_bp)
+    app.register_blueprint(active_parking_record_bp)
+    app.register_blueprint(search_user_bp)
+
