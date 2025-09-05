@@ -12,11 +12,11 @@ def searchuser():
     actbookings = []
 
     if request.method == 'POST':
-        user_id = request.form.get('user_id')
+        user_id = request.form['user_id'].strip()
 
-        if not user_id:
+        if not user_id.isdigit():
             flash("User ID is required", "warning")
-            return render_template('dashboard/admindashboard.html')
+            return render_template('dashboard/admindashboard.html' , user=None)
 
         with sqlite3.connect('database.db') as conn:
             conn.row_factory = sqlite3.Row

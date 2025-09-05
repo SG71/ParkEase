@@ -73,7 +73,7 @@ def init_db():
 
     c.execute("""
     CREATE TABLE parking_spot(
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        id INTEGER,
         lot_id INTEGER NOT NULL,
         status TEXT check(status in ('A' , 'O')) DEFAULT 'A',
         FOREIGN KEY (lot_id) REFERENCES parking_lot(id)

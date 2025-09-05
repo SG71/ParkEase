@@ -8,6 +8,9 @@ from .lotspot import view_lot_bp
 from .viewusers import view_user_bp
 from .record import archived_parking_record_bp, active_parking_record_bp
 from .searchuser import search_user_bp
+from .booking import spot_booking_bp
+from .releasespot import release_spot_bp
+from .userhistory import user_history_bp
 
 def register_blueprints(app):
     app.register_blueprint(user_login_bp)
@@ -28,4 +31,7 @@ def register_blueprints(app):
     app.register_blueprint(archived_parking_record_bp)
     app.register_blueprint(active_parking_record_bp)
     app.register_blueprint(search_user_bp)
+    app.register_blueprint(spot_booking_bp)
+    app.register_blueprint(release_spot_bp)
+    app.register_blueprint(user_history_bp)
 

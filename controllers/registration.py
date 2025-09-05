@@ -34,7 +34,6 @@ def register():
             conn.commit()
             conn.close()
 
-            flash("Registration successful! You are now logged in.", "success")
             session['user_id'] = user_id
             return redirect(url_for('user.userdashboard'))
 

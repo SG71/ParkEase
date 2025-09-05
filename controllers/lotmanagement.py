@@ -42,8 +42,8 @@ def createlot():
 
         lot_id = c.lastrowid  
 
-        for _ in range(total_no_of_spots):
-            c.execute("INSERT INTO parking_spot (lot_id, status) VALUES (?, 'A')", (lot_id,))
+        for i in range(total_no_of_spots):
+            c.execute("INSERT INTO parking_spot (id, lot_id, status) VALUES (?, ?, 'A')", (i+1, lot_id,))
 
         conn.commit()
         conn.close()

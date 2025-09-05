@@ -10,10 +10,53 @@
 </head>
 <body>
 
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+    <div class="container-fluid">
+        <a class="navbar-brand" href="{{ url_for('home.index') }}">ParkEase</a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarContent" aria-controls="navbarContent" aria-expanded="false" aria-label="Toggle navigation">
+        <span class="navbar-toggler-icon"></span>
+        </button>
+
+        <div class="collapse navbar-collapse justify-content-end" id="navbarContent">
+
+            <ul class="navbar-nav mb-2 mb-lg-0">
+            <li class="nav-item  d-flex me-5">
+                <a class="nav-link" href="{{ url_for('admin.admindashboard') }}">Dashboard</a>
+            </li>
+
+            <form action="/search" class="d-flex me-5" role="search" method="POST">
+                <div class="d-flex flex-column">
+                    <input class="form-control me-2" name="user_id" type="search" placeholder="Search Record with ID" aria-label="Search"/>
+                </div>
+                <button class="btn btn-outline-success ms-2" type="submit">Search</button>
+            </form>
+
+            <ul class="navbar-nav mb-2 mb-lg-0">
+            <li class="nav-item">
+                <a class="nav-link" href="{{ url_for('signout.logout') }}">Logout</a>
+            </li>
+            </ul>
+        </div>
+    </div>
+</nav>
+
+    <div class="container mt-2">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                <div class="alert alert-{{ category }} alert-dismissible fade show mt-2 w-100" role="alert">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+    </div>
+    
 <div class="container my-5">
     <h2 class="text-center text-white mb-4">User Details</h2>
 
-    {% if users %}
+    {% if user %}
     <div class="table-responsive">
         <table class="table table-bordered table-striped table-hover bg-white">
             <thead class="table-dark">
@@ -28,7 +71,6 @@
                 </tr>
             </thead>
             <tbody>
-    {% for user in users %}
                 <tr>
                     <td>{{ user.name }}</td>
                     <td>{{ user.email }}</td>
@@ -94,17 +136,17 @@
                                         </tr>
                                     </thead>
                                     <tbody>
-                            {% for data,record in arcbookings.items() %}
-                                    <tr>
-                                        <td>{{ record.lot_id }}</td>
-                                        <td>{{ record.spot_id }}</td>
-                                        <td>{{ record.parking_timestamp }}</td>
-                                        <td>{{ record.leaving_timestamp }}</td>
-                                        <td>₹{{ record.parking_cost_per_unit_time }}</td>
-                                        <td>{{ record.duration_hours }}</td>
-                                        <td>₹{{ record.cost }}</td>
-                                    </tr>
-                            {% endfor %}
+                                    {% for record in arcbookings['data'] %}
+                                        <tr>
+                                            <td>{{ record.lot_id }}</td>
+                                            <td>{{ record.spot_id }}</td>
+                                            <td>{{ record.parking_timestamp }}</td>
+                                            <td>{{ record.leaving_timestamp }}</td>
+                                            <td>₹{{ record.parking_cost_per_unit_time }}</td>
+                                            <td>{{ record.duration_hours }}</td>
+                                            <td>₹{{ record.cost }}</td>
+                                        </tr>
+                                    {% endfor %}
                                     </tbody>
                                 </table>
                             </div>
@@ -116,19 +158,12 @@
                     <td colspan="7" class="text-center text-muted">No parking history for this user.</td>
                 </tr>
     {% endif %}
-
-    {% endfor %}
             </tbody>
-
         </table>
     </div>
     {% else %}
     <div class="alert alert-warning text-center">No users available.</div>
     {% endif %}
-
-    <div class="text-center mt-4">
-        <a href="{{ url_for('admin.admindashboard') }}" class="btn btn-secondary">← Back to Dashboard</a>
-    </div>
 
 </div>
 

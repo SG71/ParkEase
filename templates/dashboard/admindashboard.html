@@ -11,7 +11,7 @@
 
     <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
     <div class="container-fluid">
-        <a class="navbar-brand" href="#">ParkEase</a>
+        <a class="navbar-brand" href="{{ url_for('home.index') }}">ParkEase</a>
         <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarContent" aria-controls="navbarContent" aria-expanded="false" aria-label="Toggle navigation">
         <span class="navbar-toggler-icon"></span>
         </button>
@@ -20,14 +20,14 @@
 
             <form action="/search" class="d-flex me-5" role="search" method="POST">
                 <div class="d-flex flex-column">
-                    <input class="form-control me-2" name="user_id" type="search" placeholder="Search Record with ID" aria-label="Search"/>
+                    <input class="form-control me-2" id="user_id" name="user_id" type="search" placeholder="Search Record with ID" aria-label="Search"/>
                 </div>
                 <button class="btn btn-outline-success ms-2" type="submit">Search</button>
             </form>
 
             <ul class="navbar-nav mb-2 mb-lg-0">
             <li class="nav-item">
-                <a class="nav-link" href="{{ url_for('home.index') }}">Logout</a>
+                <a class="nav-link" href="{{ url_for('signout.logout') }}">Logout</a>
             </li>
             </ul>
         </div>

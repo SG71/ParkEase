@@ -17,20 +17,22 @@ def userdashboard():
     if not session:
         flash("Please login", "info")
         return redirect(url_for('userlogin.user_login'))
-
+    
+    user_id = session.get('user_id')
     conn = sqlite3.connect('database.db')
-    conn.row_factory = sqlite3.Row  
     c = conn.cursor()
 
-    user_id = session.get('user_id')
     c.execute("""
         SELECT lot_id, spot_id, parking_timestamp, parking_cost_per_unit_time
         FROM reserve_parking_spot
         WHERE user_id = ? 
     """, (user_id,))
     
-    spot_data = c.fetchall() 
+    rows = c.fetchall()
+    columns = [desc[0] for desc in c.description]
+
+    spot_data = [dict(zip(columns, row)) for row in rows]
 
     conn.close()
 
-    return render_template('dashboard/userdashboard.html', spot_data=spot_data)
+    return render_template('dashboard/userdashboard.html', user_id=user_id, spot_data=spot_data)
