@@ -1,40 +1,35 @@
 from flask import Blueprint, render_template, session
-import sqlite3
-from datetime import datetime
+from models import ParkingBookingArchive
 
 user_history_bp = Blueprint('history', __name__)
 
 @user_history_bp.route('/userdashboard/history')
 def history():
+    arcbookings = []
 
     user_id = session.get('user_id')
     
-    conn = sqlite3.connect('database.db')
-    c = conn.cursor()
+    rows = ParkingBookingArchive.query.filter_by(user_id = user_id).order_by(ParkingBookingArchive.parking_timestamp).all()
 
-    c.execute("""
-        SELECT lot_id, spot_id, parking_timestamp, leaving_timestamp, parking_cost_per_unit_time
-        FROM parking_booking_archive
-        WHERE user_id = ? AND leaving_timestamp IS NOT NULL
-    """, (user_id,))
-    
-    rows = c.fetchall()
-    columns = [desc[0] for desc in c.description]
-
-    spot_data = []
     for row in rows:
-        record = dict(zip(columns, row))
+        entry = row.parking_timestamp
+        exit = row.leaving_timestamp
+        duration = round((exit - entry).total_seconds() / 3600, 2)
+        date = entry.date().isoformat()
+        cost = round(duration * row.parking_cost_per_unit_time, 2)
 
-        entry_time = datetime.strptime(record['parking_timestamp'], "%Y-%m-%d %H:%M:%S")
-        exit_time = datetime.strptime(record['leaving_timestamp'], "%Y-%m-%d %H:%M:%S")
-        duration_hours = round((exit_time - entry_time).total_seconds() / 3600, 2)
+        record_dict = {
+            'id': row.id,
+            'spot_id': row.spot_id,
+            'user_id': row.user_id,
+            'lot_id': row.lot_id,
+            'parking_timestamp': entry.strftime("%Y-%m-%d %H:%M:%S"),
+            'leaving_timestamp': exit.strftime("%Y-%m-%d %H:%M:%S"),
+            'parking_cost_per_unit_time': row.parking_cost_per_unit_time,
+            'duration_hours': duration,
+            'cost': cost
+        }
 
-        record['duration_hours'] = duration_hours
+        arcbookings.append(record_dict)
 
-        cost = round(duration_hours * record['parking_cost_per_unit_time'] , 2)
-        record['cost'] = cost
-
-        spot_data.append(record)
-
-    conn.close()
-    return render_template('history/history.html', spot_data=spot_data)
+    return render_template('history/history.html', spot_data=arcbookings)

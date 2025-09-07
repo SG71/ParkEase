@@ -48,7 +48,7 @@
             <div class="d-flex flex-wrap">
                 {% for spot in lot.spots %}
                 <form action="{{ url_for('spot_booking.viewlots') }}" method="POST" class="d-inline">
-                    <input type="hidden" name="spot_id" value="{{ spot.id }}">
+                    <input type="hidden" name="spot_id" value="{{ spot.spot_id }}">
                     <input type="hidden" name="lot_id" value="{{ lot.id }}">
                         <button type="submit" class="spot-btn me-2 mb-2 {{ 'bg-success' if spot.status == 'A' else 'bg-danger' }}" {% if spot.status != 'A' %}disabled{% endif %}> Spot {{ spot.id }} - {{ 'Available' if spot.status == 'A' else 'Occupied' }} </button>
                 </form>

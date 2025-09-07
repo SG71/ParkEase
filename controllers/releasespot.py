@@ -1,50 +1,41 @@
-from flask import Blueprint, render_template, request, session
-import sqlite3
+from flask import Blueprint, render_template, request, session, flash, redirect, url_for
+from models import db, ReserveParkingSpot, ParkingBookingArchive, ParkingSpot
+from datetime import datetime
 
 release_spot_bp = Blueprint('release', __name__)
 
 @release_spot_bp.route('/userdashboard/releasespot', methods=['GET', 'POST'])
 def releasespot():
-    conn = sqlite3.connect('database.db')
-    conn.row_factory = sqlite3.Row 
-    c = conn.cursor()
     user_id = session.get('user_id')
     
     if request.method == 'POST':
         spot_id = request.form['spot_id']
+        lot_id = request.form['lot_id']
 
-        c.execute("""
-            SELECT spot_id, user_id, lot_id, parking_timestamp, parking_cost_per_unit_time
-            FROM reserve_parking_spot
-            WHERE spot_id = ? AND user_id = ?
-        """, (spot_id, user_id))
-        reservation = c.fetchone()
+        reservation = ReserveParkingSpot.query.filter_by(user_id = user_id, spot_id = spot_id, lot_id = lot_id).first()
 
         if reservation:
-            c.execute("""
-                INSERT INTO parking_booking_archive 
-                (spot_id, user_id, lot_id, parking_timestamp, parking_cost_per_unit_time)
-                VALUES (?, ?, ?, ?, ?)
-            """, (
-                reservation['spot_id'],
-                reservation['user_id'],
-                reservation['lot_id'],
-                reservation['parking_timestamp'],
-                reservation['parking_cost_per_unit_time']
-            ))
+            archive = ParkingBookingArchive(
+                spot_id=reservation.spot_id,
+                user_id=reservation.user_id,
+                lot_id=reservation.lot_id,
+                parking_timestamp=reservation.parking_timestamp,
+                leaving_timestamp=datetime.now(),
+                parking_cost_per_unit_time=reservation.parking_cost_per_unit_time
+            )
+            db.session.add(archive)
 
-            c.execute("DELETE FROM reserve_parking_spot WHERE spot_id = ? AND user_id = ?", (spot_id, user_id))
-            c.execute("UPDATE parking_spot SET status = 'A' WHERE id = ?", (spot_id,))
-            conn.commit()
+            spot = ParkingSpot.query.filter_by(id=spot_id).first()
+            if spot:
+                spot.status = 'A'
 
-    c.execute("""
-        SELECT lot_id, spot_id, parking_timestamp, parking_cost_per_unit_time
-        FROM reserve_parking_spot
-        WHERE user_id = ? 
-    """, (user_id,))
-    
-    rows = c.fetchall()
-    spot_data = [dict(row) for row in rows] 
+            db.session.delete(reservation)
 
-    conn.close()
-    return render_template('release/releasespot.html', spot_data=spot_data)
+            db.session.commit()
+
+            flash("Parking spot released successfully.", "success")
+            return redirect(url_for('release.releasespot'))
+
+    reservation = ReserveParkingSpot.query.filter_by(user_id = user_id).all() 
+
+    return render_template('release/releasespot.html', spot_data=reservation)

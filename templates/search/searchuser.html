@@ -97,14 +97,14 @@
                                         </tr>
                                     </thead>
                                     <tbody>
-                            {% for record in actbookings %}
+                                    {% for record in actbookings %}
                                     <tr>
                                         <td>{{ record.lot_id }}</td>
                                         <td>{{ record.spot_id }}</td>
                                         <td>{{ record.parking_timestamp }}</td>
                                         <td>₹{{ record.parking_cost_per_unit_time }}</td>
                                     </tr>
-                            {% endfor %}
+                                    {% endfor %}
                                     </tbody>
                                 </table>
                             </div>
@@ -136,7 +136,7 @@
                                         </tr>
                                     </thead>
                                     <tbody>
-                                    {% for record in arcbookings['data'] %}
+                                        {% for record in arcbookings %}
                                         <tr>
                                             <td>{{ record.lot_id }}</td>
                                             <td>{{ record.spot_id }}</td>
@@ -146,7 +146,7 @@
                                             <td>{{ record.duration_hours }}</td>
                                             <td>₹{{ record.cost }}</td>
                                         </tr>
-                                    {% endfor %}
+                                        {% endfor %}
                                     </tbody>
                                 </table>
                             </div>
@@ -161,8 +161,6 @@
             </tbody>
         </table>
     </div>
-    {% else %}
-    <div class="alert alert-warning text-center">No users available.</div>
     {% endif %}
 
 </div>

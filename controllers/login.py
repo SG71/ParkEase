@@ -1,6 +1,6 @@
 from flask import Blueprint, render_template, request, session, redirect, url_for, flash
 from werkzeug.security import check_password_hash
-import sqlite3
+from models import User, Admin
 
 user_login_bp = Blueprint('userlogin', __name__)
 admin_login_bp = Blueprint('adminlogin', __name__)
@@ -11,16 +11,10 @@ def user_login():
         email = request.form['email']
         password = request.form['password']
 
-        with sqlite3.connect('database.db') as conn:
-            conn.row_factory = sqlite3.Row
-            c = conn.cursor()
-            c.execute("SELECT * FROM users WHERE email = ?", (email,))
-            user = c.fetchone()
-            
-        conn.close()
+        user = User.query.filter_by(email = email).first()
 
-        if user and check_password_hash(user['password'], password):
-            session['user_id'] = user['id']
+        if user and check_password_hash(user.password, password):
+            session['user_id'] = user.id
             return redirect(url_for('user.userdashboard'))  
         else:
             flash("Incorrect email or password. Please try again.", "danger")
@@ -33,15 +27,10 @@ def admin_login():
         username = request.form['username']
         password = request.form['password']
 
-        with sqlite3.connect('database.db') as conn:
-            conn.row_factory = sqlite3.Row
-            c = conn.cursor()
-            c.execute("SELECT * FROM admin WHERE username = ? AND password = ?", (username, password))
-            admin = c.fetchone()
-        conn.close()
+        admin = Admin.query.filter_by(username = username).first()
 
         if admin:
-            session['admin'] = admin['username']
+            session['admin'] = admin.username
             return redirect(url_for('admin.admindashboard'))  
         else:
             flash("Incorrect username or password. Please try again.", "danger")

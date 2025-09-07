@@ -1,5 +1,5 @@
 from flask import Blueprint, render_template, request, redirect, url_for, flash
-import sqlite3
+from models import db, ParkingLot, ParkingSpot
 
 lot_bp = Blueprint('lot', __name__)
 create_lot_bp = Blueprint('create_lot', __name__)
@@ -24,30 +24,33 @@ def createlot():
         total_no_of_spots = int(request.form['total_no_of_spots'])
         price = float(request.form['price'])
 
-        conn = sqlite3.connect('database.db')
-        c = conn.cursor()
-
-        c.execute(" SELECT * FROM parking_lot WHERE address=? AND pincode=?", (address, pincode))
-        existing = c.fetchone()
+        existing = ParkingLot.query.filter_by(location_name = location_name, address = address, pincode = pincode).first()
 
         if existing:
-            conn.close()
             flash("Lot already exists", "danger")
             return render_template('lot_management/createlots.html')
 
-        c.execute("""
-            INSERT INTO parking_lot (location_name, price, address, pincode, total_no_of_spots, city, state)
-            VALUES (?, ?, ?, ?, ?, ?, ?)
-        """, (location_name, price, address, pincode, total_no_of_spots, city, state))
+        lot = ParkingLot(
+            location_name = location_name,
+            address = address,
+            city = city,
+            state = state,
+            pincode = pincode,
+            total_no_of_spots = total_no_of_spots,
+            price = price
+        )
 
-        lot_id = c.lastrowid  
+        db.session.add(lot)
+        db.session.commit()
+        
+        spots = [
+            ParkingSpot(parking_lot_id=lot.id, spot_id=i + 1)
+            for i in range(total_no_of_spots)
+        ]
+        db.session.bulk_save_objects(spots)
+        db.session.commit()
 
-        for i in range(total_no_of_spots):
-            c.execute("INSERT INTO parking_spot (id, lot_id, status) VALUES (?, ?, 'A')", (i+1, lot_id,))
-
-        conn.commit()
-        conn.close()
-
+        flash("Parking lot created successfully!", "success")
         return redirect(url_for('lot.managelots'))
 
     return render_template('lot_management/createlots.html')
@@ -65,26 +68,14 @@ def editprice():
         state = request.form['state'].capitalize()
         new_price = float(request.form['price'])
 
-        conn = sqlite3.connect('database.db')
-        c = conn.cursor()
-
-        c.execute(" SELECT * FROM parking_lot WHERE location_name=? AND address=? AND city=? AND state=?", (location_name, address, city, state))
-        lot = c.fetchone()
+        lot = ParkingLot.query.filter_by(location_name = location_name, address = address, city = city, state = state).first()
 
         if not lot:
-            conn.close()
             flash("Lot not found", "danger")
             return render_template('lot_management/editprice.html')
 
-        lot_id = lot[0]
-
-        c.execute("""
-            UPDATE parking_lot 
-            SET price = ? WHERE id = ?
-        """, (new_price,  lot_id))
-
-        conn.commit()
-        conn.close()
+        lot.price = new_price  
+        db.session.commit()  
 
         return redirect(url_for('lot.managelots'))
 
@@ -99,51 +90,44 @@ def editcount():
         state = request.form['state'].capitalize()
         new_spots = int(request.form['total_no_of_spots'])
 
-        conn = sqlite3.connect('database.db')
-        c = conn.cursor()
-
-        c.execute(" SELECT * FROM parking_lot WHERE location_name=? AND address=? AND city=? AND state=?", (location_name, address, city, state))
-        lot = c.fetchone()
+        lot = ParkingLot.query.filter_by(location_name = location_name, address = address, city = city, state = state).first()
 
         if not lot:
-            conn.close()
             flash("Lot not found", "danger")
             return render_template('lot_management/editcount.html')
 
-        lot_id = lot[0]
-        old_spot_count = lot[1]
+        lot_id = lot.id
+        old_spot_count = lot.total_no_of_spots
 
-        c.execute("""
-            UPDATE parking_lot 
-            total_no_of_spots = ? WHERE id = ?
-        """, (new_spots, lot_id))
+        lot.total_no_of_spots = new_spots
+        db.session.commit()  
 
         if new_spots > old_spot_count:
-            for _ in range(new_spots - old_spot_count):
-                c.execute("""
-                    INSERT INTO parking_spot (lot_id, status)
-                    VALUES (?, 'A')
-                """, (lot_id,))
+            spots = [
+            ParkingSpot(parking_lot_id=lot.id, spot_id=old_spot_count + i + 1)
+            for i in range(new_spots - old_spot_count)
+            ]
+            db.session.bulk_save_objects(spots)
+            db.session.commit()
+
         elif new_spots < old_spot_count:
-            c.execute("""
-                SELECT id FROM parking_spot 
-                WHERE lot_id = ? AND status = 'A' 
-                ORDER BY id DESC 
-                LIMIT ?
-            """, (lot_id, old_spot_count - new_spots))
-            removable_spots = c.fetchall()
+            spots_to_remove = ParkingSpot.query.filter_by(parking_lot_id=lot_id, status='A').order_by(ParkingSpot.id.desc()).limit(old_spot_count - new_spots).all()
 
-            for spot in removable_spots:
-                c.execute("DELETE FROM parking_spot WHERE id = ?", (spot[0],))
+            if len(spots_to_remove) < (old_spot_count - new_spots):
+                flash("Not enough available spots to reduce count. Reduce bookings first.", "warning")
+                return render_template('lot_management/editcount.html')
 
-        conn.commit()
-        conn.close()
+            for spot in spots_to_remove:
+                db.session.delete(spot)
 
+            db.session.commit()
+            
         return redirect(url_for('lot.managelots'))
 
     return render_template('lot_management/editcount.html')
 
 @delete_lot_bp.route('/admindashboard/managelots/delete', methods=['GET', 'POST'])
+@edit_price_bp.route('/admindashboard/managelots/delete', methods=['GET', 'POST'])
 def deletelot():
     if request.method == 'POST':
         location_name = request.form['location_name'].title()
@@ -151,25 +135,34 @@ def deletelot():
         city = request.form['city'].capitalize()
         state = request.form['state'].capitalize()
 
-        conn = sqlite3.connect('database.db')
-        c = conn.cursor()
-
-        c.execute("SELECT id FROM parking_lot WHERE location_name=? AND address=? AND city=? AND state=?", (location_name, address, city, state))
-        lot = c.fetchone()
+        lot = ParkingLot.query.filter_by(
+            location_name=location_name,
+            address=address,
+            city=city,
+            state=state
+        ).first()
 
         if not lot:
-            conn.close()
             flash("Lot not found", "danger")
             return render_template('lot_management/deletelots.html')
 
-        lot_id = lot[0]
+        lot_id = lot.id
 
-        c.execute("DELETE FROM parking_spot WHERE lot_id=?", (lot_id,))
-        c.execute("DELETE FROM parking_lot WHERE id=?", (lot_id,))
+        booked_spots = ParkingSpot.query.filter(
+            ParkingSpot.parking_lot_id == lot_id,
+            ParkingSpot.status != 'A' 
+        ).all()
 
-        conn.commit()
-        conn.close()
+        if booked_spots:
+            flash("Cannot delete lot: one or more spots are currently booked.", "warning")
+            return render_template('lot_management/deletelots.html')
 
+        ParkingSpot.query.filter_by(parking_lot_id=lot_id).delete()
+
+        db.session.delete(lot)
+        db.session.commit()
+
+        flash("Parking lot and all associated spots deleted successfully.", "success")
         return redirect(url_for('lot.managelots'))
 
     return render_template('lot_management/deletelots.html')

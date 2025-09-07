@@ -1,6 +1,7 @@
 # Ignore virtual environments
 venv/
 .env/
+.flaskenv
 
 # Ignore Python cache
 __pycache__/
@@ -21,3 +22,8 @@ Thumbs.db
 # Ignore SQLite or other DB files
 *.sqlite3
 *.db
+
+# Ignore migration auto-generated cache (but keep migration scripts)
+migrations/*.pyc
+migrations/__pycache__/
+migrations/*.log

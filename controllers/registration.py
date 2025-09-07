@@ -1,6 +1,7 @@
 from flask import Blueprint, render_template, request, redirect, url_for, flash, session
 from werkzeug.security import generate_password_hash
-import sqlite3
+from sqlalchemy.exc import IntegrityError, OperationalError
+from models import db, User
 
 register_bp = Blueprint('signin', __name__)
 
@@ -15,41 +16,43 @@ def register():
         city = request.form['city']
         address = request.form['address']
         pincode = request.form['pincode']
-
+        
         if len(password) > 15:
-            flash("Password must not exceed 15 characters.", "danger")
-            return redirect(url_for('register'))
+            flash("Password length must be less than 15 characters.")
+            return redirect(url_for("registration"))
 
         hashed_password = generate_password_hash(password)
 
         try:
-            conn = sqlite3.connect('database.db')
-            c = conn.cursor()
-            c.execute("""
-                INSERT INTO users (name, email, password, phone_no, address, pincode, state, city)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-            """, (name, email, hashed_password, phone_no, address, pincode, state, city))
+            user = User(
+                name=name,
+                email=email,
+                password=hashed_password, 
+                phone_no=phone_no,
+                address=address,
+                pincode=pincode,
+                state=state,
+                city=city
+            )
+            db.session.add(user)
+            db.session.commit()
 
-            user_id = c.lastrowid
-            conn.commit()
-            conn.close()
-
-            session['user_id'] = user_id
+            session['user_id'] = user.id
+            
             return redirect(url_for('user.userdashboard'))
 
-        except sqlite3.IntegrityError as e:
-            error_message = str(e)
+        except (IntegrityError, OperationalError) as e:
+            db.session.rollback()
+            error_str = str(e.orig)
 
-            if "Invalid phone no" in error_message:
+            if "Invalid phone no" in error_str:
                 flash("Phone number must be exactly 10 digits.", "danger")
-            elif "Number is already in use" in error_message:
+            elif "Number is already in use" in error_str:
                 flash("This phone number is already registered.", "danger")
-            elif "Email is already in use" in error_message:
+            elif "Email is already in use" in error_str:
                 flash("This email is already registered.", "danger")
             else:
                 flash("Registration failed. Please try again.", "danger")
-
-            return redirect(url_for('signin.register'))
 
     return render_template('register/registration.html')
 
