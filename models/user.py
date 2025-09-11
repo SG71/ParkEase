@@ -1,6 +1,4 @@
 from models.model import db
-from sqlalchemy import event
-from sqlalchemy.engine import Engine
 
 class User(db.Model):
     __tablename__ = "user"
