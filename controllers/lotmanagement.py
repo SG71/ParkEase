@@ -127,7 +127,6 @@ def editcount():
     return render_template('lot_management/editcount.html')
 
 @delete_lot_bp.route('/admindashboard/managelots/delete', methods=['GET', 'POST'])
-@edit_price_bp.route('/admindashboard/managelots/delete', methods=['GET', 'POST'])
 def deletelot():
     if request.method == 'POST':
         location_name = request.form['location_name'].title()
