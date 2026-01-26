@@ -10,5 +10,5 @@ class User(db.Model):
     city = db.Column(db.String(100), nullable=False)
     state = db.Column(db.String(128), nullable=False)
     address = db.Column(db.String(200), nullable=False)
-    pincode = db.Column(db.Integer, nullable=False)
+    pincode = db.Column(db.String(10), nullable=False)
 

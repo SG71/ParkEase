@@ -9,7 +9,7 @@ class ParkingBookingArchive(db.Model):
     lot_id = db.Column(db.Integer, db.ForeignKey('parking_lot.id'), nullable=False)
     parking_timestamp = db.Column(
         db.DateTime,
-        server_default=func.datetime('now', 'localtime'),
+        server_default=func.now(),
         nullable=False
     )
     leaving_timestamp = db.Column(db.DateTime, nullable=True)
