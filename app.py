@@ -1,32 +1,37 @@
-from flask import Flask
-from flask_migrate import Migrate
 import os
-from controllers import register_blueprints
-from config import Config
-from models import db
-from commands import commands as custom_commands
-from flask_jwt_extended import JWTManager
+from flask import Flask
+from flask_cors import CORS
+from flask_migrate import Migrate
 from dotenv import load_dotenv
 
+from extensions import db, jwt, BLACKLIST
+from api import init_api
+from config import Config
+from commands import custom_commands
+
+# Load environment variables
 load_dotenv()
 
+# Create Flask app
+app = Flask(__name__)
 BASE_DIR = os.path.abspath(os.path.dirname(__file__))
 
-app = Flask(__name__)
-
-# Load config (includes SECRET_KEY and JWT config)
+# Load configuration
 app.config.from_object(Config)
 
-# Initialize extensions
+# Initialize extensions that depend on app/config
 db.init_app(app)
 migrate = Migrate(app, db)
+jwt.init_app(app)
 
-# Register blueprints and CLI commands
-register_blueprints(app)
+# Apply CORS (before registering routes)
+CORS(app)
+
+# Register API routes (UserLogin, AdminLogin, TokenRefresh, ProtectedRoute)
+init_api(app)
+
+# Register CLI commands (optional)
 app.cli.add_command(custom_commands)
-
-# Initialize JWT
-jwt = JWTManager(app)
 
 if __name__ == "__main__":
     app.run(
