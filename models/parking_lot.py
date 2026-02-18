@@ -9,4 +9,4 @@ class ParkingLot(db.Model):
     state = db.Column(db.String, nullable=False)
     address = db.Column(db.String, nullable=False)
     pincode = db.Column(db.String, nullable=False)
-    total_no_of_spots = db.Column(db.Integer, nullable=False)
+    floors = db.relationship('Floor', backref='parking_lot', cascade="all, delete", lazy=True)

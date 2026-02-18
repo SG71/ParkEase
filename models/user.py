@@ -6,9 +6,14 @@ class User(db.Model):
     name = db.Column(db.String(100), nullable=False)
     email = db.Column(db.String(100), unique=True, nullable=False)
     password = db.Column(db.String(128), nullable=False)
-    phone_no = db.Column(db.String(15), unique=True, nullable=False)
+    phone_no = db.Column(db.String(20), unique=True, nullable=False)
+    country = db.Column(db.String(2), nullable=False)  
     city = db.Column(db.String(100), nullable=False)
     state = db.Column(db.String(128), nullable=False)
     address = db.Column(db.String(200), nullable=False)
     pincode = db.Column(db.String(10), nullable=False)
+
+    __table_args__ = (
+        db.UniqueConstraint('email', 'phone_no', name='unique_user'),
+    )
 

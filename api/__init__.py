@@ -1,7 +1,11 @@
 from flask_restful import Api
-from .login import UserLogin, AdminLogin, TokenRefresh
+from .login import UserLogin, AdminLogin
+from .refresh import TokenRefresh
 from .protected import ProtectedRoute
 from .logout import LogoutCurrent, LogoutRefresh
+from .booking import Booking
+from .registration import Registration
+from .dashboard import AdminDashboard, UserDashboard
 
 def init_api(app):
     api = Api(app)
@@ -12,6 +16,10 @@ def init_api(app):
     api.add_resource(TokenRefresh, "/refresh")
     api.add_resource(LogoutCurrent, "/logoutcurrent")
     api.add_resource(LogoutRefresh, "/logoutrefresh")
+    api.add_resource(Booking, "/booking")
+    api.add_resource(Registration, "/registration")
+    api.add_resource(UserDashboard, "/userdashboard")
+    api.add_resource(AdminDashboard, "/admindashboard")
 
     # Protected routes
     api.add_resource(ProtectedRoute, "/protected")

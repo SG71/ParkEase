@@ -3,12 +3,9 @@ from flask import request
 from flask_jwt_extended import (
     create_access_token,
     create_refresh_token,
-    jwt_required,
-    get_jwt_identity
 )
 from werkzeug.security import check_password_hash
 from models import User, Admin
-
 
 class UserLogin(Resource):
     def post(self):
@@ -16,8 +13,8 @@ class UserLogin(Resource):
         if not data:
             return {"message": "Missing JSON data"}, 400
 
-        email = data.get("email")
-        password = data.get("password")
+        email = data.get('email', '').strip()
+        password = data.get('password', '').strip()
 
         if not email or not password:
             return {"message": "Email and password required"}, 400
@@ -31,8 +28,9 @@ class UserLogin(Resource):
             return {"message": "Invalid email or password"}, 401
 
         # Create tokens
-        access_token = create_access_token(identity=user.id)
-        refresh_token = create_refresh_token(identity=user.id)
+        access_token = create_access_token(identity=str(user.id), additional_claims={"role": "user"})
+
+        refresh_token = create_refresh_token(identity=str(user.id), additional_claims={"role": "user"})
 
         return {
             "message": "Login successful",
@@ -59,9 +57,8 @@ class AdminLogin(Resource):
         if not admin:
             return {"message": "Invalid username or password"}, 401
         
-        # Create access + refresh tokens
-        access_token = create_access_token(identity=admin.id)
-        refresh_token = create_refresh_token(identity=admin.id)
+        access_token = create_access_token(identity=str(admin.id), additional_claims={"role": "admin"})
+        refresh_token = create_refresh_token(identity=str(admin.id), additional_claims={"role": "admin"})
 
         return {
             "message": "Login successful",
@@ -69,17 +66,5 @@ class AdminLogin(Resource):
             "refresh_token": refresh_token
         }, 200
 
-
-class TokenRefresh(Resource):
-
-    @jwt_required(refresh=True)
-    def post(self):
-        current_user_id = get_jwt_identity()
-
-        new_access_token = create_access_token(identity=current_user_id)
-
-        return {
-            "access_token": new_access_token
-        }, 200
     
         
