@@ -5,6 +5,7 @@ from flask import request
 from models import db, ParkingLot, ParkingSpot, ParkingBooking, Floor
 from flask_jwt_extended import get_jwt_identity, jwt_required
 from zoneinfo import ZoneInfo
+from models.booking_status import BookingStatus
 
 class Booking(Resource):
 
@@ -19,11 +20,21 @@ class Booking(Resource):
         spot_id = data.get('spot_id')
         lot_id = data.get('lot_id')
         floor_id = data.get('floor_id')
+        timezone = data.get('timezone', "UTC")
         try:
             _ = ZoneInfo(timezone)
         except Exception:
             timezone = "UTC"  
 
+        try:
+            lot_id = int(lot_id)
+            floor_id = int(floor_id)
+            spot_id = int(spot_id)
+        except (TypeError, ValueError):
+            return {"message": "Invalid IDs"}, 400
+        
+        if lot_id <= 0 or spot_id <= 0 or floor_id <= 0:
+            return {"message": "Only positive IDs"}, 400
 
         if not spot_id or not lot_id or not floor_id:
             return {"message": "spot_id, lot_id, and floor_id required"}, 400
@@ -32,10 +43,7 @@ class Booking(Resource):
         if not lot:
             return {"message": "Lot not found"}, 404
 
-        floor = Floor.query.filter_by(
-            parking_lot_id=lot_id,
-            floor_id=floor_id
-        ).first()
+        floor = Floor.query.filter_by(parking_lot_id=lot_id, floor_id=floor_id).first()
 
         if not floor:
             return {"message": "Floor not found"}, 404
@@ -50,10 +58,10 @@ class Booking(Resource):
             if not spot:
                 return {"message": "Spot not found"}, 404
 
-            if spot.status == 'O':
+            if spot.status == BookingStatus.SPOT_BOOKED:
                 return {"message": "Spot already booked"}, 400
 
-            spot.status = 'O'
+            spot.status = BookingStatus.SPOT_BOOKED
 
             reservation = ParkingBooking(
                 spot_id=spot.id,  

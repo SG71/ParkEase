@@ -10,18 +10,8 @@ import phonenumbers
 import pycountry
 from phonenumbers import NumberParseException
 import re
-import csv
+from filehandling import postal_patterns
 
-postal_patterns = {}
-
-with open('PostCodes.csv', newline='', encoding='utf-8') as f:
-    reader = csv.DictReader(f)
-    for row in reader:
-        iso = row['ISO'].strip()
-        regex = row['Regex'].strip()
-        if regex:  # skip empty entries (countries w/o postal codes)
-            # ensure the pattern matches the full string
-            postal_patterns[iso] = r'^' + regex + r'$'
 
 class Registration(Resource):
     def post(self):
@@ -31,14 +21,14 @@ class Registration(Resource):
             return {"message": "Missing JSON data"}, 400
 
         # Removing spaces from user data
-        name = data.get('name', '').strip()
+        name = data.get('name', '').strip().lower()
         email = data.get('email', '').strip().lower()
         password = data.get('password', '')
         phone_no = data.get('phone_no', '').strip()
         country = data.get('country', '').strip()
-        state = data.get('state', '').strip()
-        city = data.get('city', '').strip()
-        address = data.get('address', '').strip()
+        state = data.get('state', '').strip().lower()
+        city = data.get('city', '').strip().lower()
+        address = data.get('address', '').strip().lower()
         pincode = data.get('pincode', '').strip()
 
         # Checking if any data is missing

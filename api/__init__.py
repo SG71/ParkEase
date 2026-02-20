@@ -6,6 +6,8 @@ from .logout import LogoutCurrent, LogoutRefresh
 from .booking import Booking
 from .registration import Registration
 from .dashboard import AdminDashboard, UserDashboard
+from .release import Release
+from .viewusers import AllUsers
 
 def init_api(app):
     api = Api(app)
@@ -20,7 +22,9 @@ def init_api(app):
     api.add_resource(Registration, "/registration")
     api.add_resource(UserDashboard, "/userdashboard")
     api.add_resource(AdminDashboard, "/admindashboard")
-
+    api.add_resource(Release, "/release")
+    api.add_resource(AllUsers, "/allusers")
+    
     # Protected routes
     api.add_resource(ProtectedRoute, "/protected")
 
