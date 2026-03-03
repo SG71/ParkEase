@@ -1,15 +1,15 @@
 from flask_restful import Resource
-from flask_jwt_extended import get_jwt, jwt_required
 from models import User
 from schemas.viewuser import UserData
+from rolecheck import role_required
+from models.user_type import UserType
 
 class AllUsers(Resource):
+
     schema = UserData(many = True)
-    @jwt_required()
+
+    @role_required(UserType.ADMIN)
     def get(self):
-        claims = get_jwt()
-        if claims.get("role") != "admin":
-            return {"message": "Only Admin Access"}, 403
         
         records = User.query.all()
 

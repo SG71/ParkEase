@@ -51,7 +51,7 @@ class ParkingBooking(db.Model):
     @property
     def get_lot_name(self):
         if self.spot and self.spot.floor and self.spot.floor.parking_lot:
-            return self.spot.floor.parking_lot.location_name
+            return self.spot.floor.parking_lot.full_address
         return None
     
     @property

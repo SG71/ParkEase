@@ -1,4 +1,5 @@
 from models.model import db
+from geoalchemy2 import Geography
 
 class User(db.Model):
     __tablename__ = "user"
@@ -12,6 +13,10 @@ class User(db.Model):
     state = db.Column(db.String(128), nullable=False)
     address = db.Column(db.String(200), nullable=False)
     pincode = db.Column(db.String(10), nullable=False)
+    current_location = db.Column(Geography(geometry_type='POINT', srid=4326), nullable=True)
+    location_permission_granted = db.Column(db.Boolean, default=None)
+    last_location_update = db.Column(db.DateTime, nullable=True)
+    user_type = db.Column(db.String(1), nullable=False)
 
     __table_args__ = (
         db.UniqueConstraint('email', 'phone_no', name='unique_user'),

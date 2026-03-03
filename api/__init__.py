@@ -1,31 +1,28 @@
 from flask_restful import Api
-from .login import UserLogin, AdminLogin
-from .refresh import TokenRefresh
-from .protected import ProtectedRoute
-from .logout import LogoutCurrent, LogoutRefresh
-from .booking import Booking
-from .registration import Registration
-from .dashboard import AdminDashboard, UserDashboard
-from .release import Release
-from .viewusers import AllUsers
+from auth import userlogin, registration, adminlogin, logoutcurrent, logoutrefresh
+from dashboard.userdashboard import booking, release, releasedrecord, userdashboard
+from dashboard.admindashboard import admindashboard, searchuser, viewusers
+from tokenauth import protected, refresh
 
 def init_api(app):
     api = Api(app)
 
     # Auth routes
-    api.add_resource(UserLogin, "/login")
-    api.add_resource(AdminLogin, "/adminlogin")
-    api.add_resource(TokenRefresh, "/refresh")
-    api.add_resource(LogoutCurrent, "/logoutcurrent")
-    api.add_resource(LogoutRefresh, "/logoutrefresh")
-    api.add_resource(Booking, "/booking")
-    api.add_resource(Registration, "/registration")
-    api.add_resource(UserDashboard, "/userdashboard")
-    api.add_resource(AdminDashboard, "/admindashboard")
-    api.add_resource(Release, "/release")
-    api.add_resource(AllUsers, "/allusers")
+    api.add_resource(userlogin, "/userlogin")
+    api.add_resource(adminlogin, "/adminlogin")
+    api.add_resource(refresh, "/refresh")
+    api.add_resource(logoutcurrent, "/logoutcurrent")
+    api.add_resource(logoutrefresh, "/logoutrefresh")
+    api.add_resource(booking, "/booking")
+    api.add_resource(registration, "/registration")
+    api.add_resource(userdashboard, "/userdashboard")
+    api.add_resource(admindashboard, "/admindashboard")
+    api.add_resource(release, "/release")
+    api.add_resource(viewusers, "/allusers")
+    api.add_resource(releasedrecord, "/releasespot")
+    api.add_resource(searchuser, "/seatchuser")
     
     # Protected routes
-    api.add_resource(ProtectedRoute, "/protected")
+    api.add_resource(protected, "/protected")
 
     return api

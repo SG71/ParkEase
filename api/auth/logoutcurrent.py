@@ -8,10 +8,3 @@ class LogoutCurrent(Resource):
         jti = get_jwt()["jti"]
         BLACKLIST.add(jti)
         return {"message": "Access token successfully logged out"}, 200
-
-class LogoutRefresh(Resource):
-    @jwt_required(refresh=True)
-    def post(self):
-        jti = get_jwt()["jti"]
-        BLACKLIST.add(jti)
-        return {"message": "Refresh token successfully logged out"}, 200

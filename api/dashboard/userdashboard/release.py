@@ -5,8 +5,11 @@ from flask_jwt_extended import get_jwt_identity
 from flask import request
 from sqlalchemy.exc import SQLAlchemyError
 from models.booking_status import BookingStatus
+from rolecheck import role_required
+from models.user_type import UserType
 
 class Release(Resource):
+    @role_required(UserType.PARKING_USER)
     def post(self):
         user_id = int(get_jwt_identity())
         data = request.get_json()

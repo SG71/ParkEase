@@ -11,7 +11,13 @@ import pycountry
 from phonenumbers import NumberParseException
 import re
 from filehandling import postal_patterns
+from geoalchemy2.elements import WKTElement
+from geopy.geocoders import Nominatim
+from datetime import datetime
+from zoneinfo import ZoneInfo
+from models.user_type import UserType
 
+geolocator = Nominatim(user_agent="my_flask_app")
 
 class Registration(Resource):
     def post(self):
@@ -30,10 +36,27 @@ class Registration(Resource):
         city = data.get('city', '').strip().lower()
         address = data.get('address', '').strip().lower()
         pincode = data.get('pincode', '').strip()
+        location_granted = data.get('location_permission', False)
+        type = data.get('type')
+        lat = data.get('latitude')
+        lng = data.get('longitude')
 
         # Checking if any data is missing
-        if not all([name, email, password, phone_no, state, city, address, pincode]):
+        if not all([name, email, password, phone_no, state, city, address, pincode, type]):
             return {"message": "All fields are required"}, 400
+        
+        point_wkt = None
+        
+        if location_granted and lat and lng:
+            point_wkt = WKTElement(f'POINT({lng} {lat})', srid=4326)
+        else:
+            try:
+                search_query = f"{data.get('city')}, {data.get('state')}, {data.get('country')}"
+                geo_res = geolocator.geocode(search_query)
+                if geo_res:
+                    point_wkt = WKTElement(f'POINT({geo_res.longitude} {geo_res.latitude})', srid=4326)
+            except Exception as e:
+                print(f"Fallback geocoding failed: {e}")
 
         # Minimum password length
         if len(password) < 6:
@@ -123,6 +146,10 @@ class Registration(Resource):
         if User.query.filter_by(phone_no=phone_no).first():
             return {"message": "Phone number already exists"}, 409
 
+        try:
+            user_type = UserType(type)
+        except ValueError:
+            return {"message": "Invalid user type"}, 422
 
         try:
             user = User(
@@ -134,7 +161,11 @@ class Registration(Resource):
                 address=address,
                 pincode=pincode,
                 state=state,
-                city=city
+                city=city,
+                current_location=point_wkt,
+                location_permission_granted=location_granted,
+                last_location_update=datetime.now(ZoneInfo("UTC")) if point_wkt else None,
+                user_type=user_type.value
             )
 
             db.session.add(user)
@@ -150,15 +181,20 @@ class Registration(Resource):
             return {"message": "Something went wrong"}, 500
 
 
-        access_token = create_access_token(identity=str(user.id), additional_claims={"role": "user"})
-        refresh_token = create_refresh_token(identity=str(user.id), additional_claims={"role": "user"})
+        access_token = create_access_token(identity=str(user.id), additional_claims={"role": user.user_type})
+        refresh_token = create_refresh_token(identity=str(user.id), additional_claims={"role": user.user_type})
 
 
         return {
             "message": "Registration successful",
             "access_token": access_token,
-            "refresh_token": refresh_token
-        }, 201
+            "refresh_token": refresh_token,
+            "user": {
+                "id": user.id,
+                "name": user.name,
+                "role": user.user_type
+            }
+        }, 200
     
     @staticmethod
     def validate_postal_code(pincode, country_name):

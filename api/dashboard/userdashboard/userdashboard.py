@@ -4,25 +4,15 @@ from flask_jwt_extended import get_jwt, jwt_required, get_jwt_identity
 from models.booking_status import BookingStatus
 from schemas.activebooking import ActiveBooking
 from sqlalchemy.orm import selectinload
-
-class AdminDashboard(Resource):
-    @jwt_required()
-    def get(self):
-        claims = get_jwt()
-        if claims.get("role") != "admin":
-            return {"message" : "Only Admin Access"}, 403
-        
-        return {"message" : "Admin Login Approved"}, 200
+from rolecheck import role_required
+from models.user_type import UserType
     
 class UserDashboard(Resource):
 
     schema = ActiveBooking(many = True)
 
-    @jwt_required()
+    @role_required(UserType.PARKING_USER)
     def get(self):
-        claims = get_jwt()
-        if claims.get("role") != "user":
-            return {"message" : "Access denied: only users can view this dashboard"}, 403
         
         user_id = int(get_jwt_identity())
 

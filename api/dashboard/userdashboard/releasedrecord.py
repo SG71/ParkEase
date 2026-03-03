@@ -1,14 +1,17 @@
 from flask_restful import Resource
-from flask_jwt_extended import jwt_required, get_jwt_identity
+from flask_jwt_extended import get_jwt_identity
 from models import ParkingBooking, ParkingSpot, Floor
 from sqlalchemy.orm import selectinload
 from models.booking_status import BookingStatus
 from schemas.releasedrecord import CompletedBooking
+from rolecheck import role_required
+from models.user_type import UserType
 
 class ReleasedRecord(Resource):
 
     schema = CompletedBooking(many = True)
-    @jwt_required()
+    
+    @role_required(UserType.PARKING_USER)
     def get(self):
         user_id = int(get_jwt_identity())
 
