@@ -1,12 +1,10 @@
 from flask_restful import Resource
-from models import db, ParkingSpot, ParkingBooking, ParkingLot, Floor
+from models import db, ParkingSpot, ParkingBooking, ParkingLot, Floor, BookingStatus, UserType
 from datetime import datetime, timezone
 from flask_jwt_extended import get_jwt_identity
 from flask import request
 from sqlalchemy.exc import SQLAlchemyError
-from models.booking_status import BookingStatus
-from rolecheck import role_required
-from models.user_type import UserType
+from rolecheck.role_required import role_required
 
 class Release(Resource):
     @role_required(UserType.PARKING_USER)

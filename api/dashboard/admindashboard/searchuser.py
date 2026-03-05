@@ -1,11 +1,9 @@
 from flask_restful import Resource
 from schemas import ActiveBooking, CompletedBooking, UserData
-from models import ParkingBooking, ParkingSpot, Floor, User
+from models import ParkingBooking, ParkingSpot, Floor, User, UserType, BookingStatus
 from sqlalchemy.orm import selectinload
 from flask import request
-from models.booking_status import BookingStatus
-from rolecheck import role_required
-from models.user_type import UserType
+from rolecheck.role_required import role_required
 
 class SearchUser(Resource):
 

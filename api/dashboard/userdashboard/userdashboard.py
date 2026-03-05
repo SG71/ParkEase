@@ -1,11 +1,9 @@
 from flask_restful import Resource
-from models import ParkingBooking, ParkingSpot, Floor
-from flask_jwt_extended import get_jwt, jwt_required, get_jwt_identity
-from models.booking_status import BookingStatus
+from models import ParkingBooking, ParkingSpot, Floor, BookingStatus, UserType
+from flask_jwt_extended import get_jwt_identity
 from schemas.activebooking import ActiveBooking
 from sqlalchemy.orm import selectinload
-from rolecheck import role_required
-from models.user_type import UserType
+from rolecheck.role_required import role_required
     
 class UserDashboard(Resource):
 

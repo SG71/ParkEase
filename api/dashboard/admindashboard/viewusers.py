@@ -1,8 +1,7 @@
 from flask_restful import Resource
-from models import User
+from models import User, UserType
 from schemas.viewuser import UserData
-from rolecheck import role_required
-from models.user_type import UserType
+from rolecheck.role_required import role_required
 
 class AllUsers(Resource):
 

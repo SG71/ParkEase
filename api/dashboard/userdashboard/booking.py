@@ -6,10 +6,8 @@ from sqlalchemy.orm import selectinload
 from sqlalchemy.exc import SQLAlchemyError
 from geoalchemy2.elements import WKTElement
 from zoneinfo import ZoneInfo
-from models import db, ParkingLot, User, Floor, ParkingSpot, ParkingBooking
-from models.booking_status import BookingStatus
-from rolecheck import role_required
-from models.user_type import UserType
+from models import db, ParkingLot, User, Floor, ParkingSpot, ParkingBooking, UserType, BookingStatus
+from rolecheck.role_required import role_required
 
 class Booking(Resource):
 

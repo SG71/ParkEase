@@ -1,28 +1,12 @@
-from flask_restful import Api
-from auth import userlogin, registration, adminlogin, logoutcurrent, logoutrefresh
-from dashboard.userdashboard import booking, release, releasedrecord, userdashboard
-from dashboard.admindashboard import admindashboard, searchuser, viewusers
-from tokenauth import protected, refresh
-
 def init_api(app):
-    api = Api(app)
+    from .auth import auth_bp
+    from .dashboard import userdashboard_bp, admindashboard_bp, merchantdashboard_bp
+    from .tokenauth import tokenauth_bp
 
-    # Auth routes
-    api.add_resource(userlogin, "/userlogin")
-    api.add_resource(adminlogin, "/adminlogin")
-    api.add_resource(refresh, "/refresh")
-    api.add_resource(logoutcurrent, "/logoutcurrent")
-    api.add_resource(logoutrefresh, "/logoutrefresh")
-    api.add_resource(booking, "/booking")
-    api.add_resource(registration, "/registration")
-    api.add_resource(userdashboard, "/userdashboard")
-    api.add_resource(admindashboard, "/admindashboard")
-    api.add_resource(release, "/release")
-    api.add_resource(viewusers, "/allusers")
-    api.add_resource(releasedrecord, "/releasespot")
-    api.add_resource(searchuser, "/seatchuser")
-    
-    # Protected routes
-    api.add_resource(protected, "/protected")
+    app.register_blueprint(auth_bp, url_prefix="/auth")
+    app.register_blueprint(userdashboard_bp, url_prefix="/user")
+    app.register_blueprint(admindashboard_bp, url_prefix="/admin")
+    app.register_blueprint(merchantdashboard_bp, url_prefix="/merchant")
+    app.register_blueprint(tokenauth_bp, url_prefix="/token")
 
-    return api
+    return app

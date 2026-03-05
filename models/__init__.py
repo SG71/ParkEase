@@ -5,6 +5,8 @@ from .parking_spot import ParkingSpot
 from .floor import Floor
 from .parking_booking import ParkingBooking
 from .admin import Admin
+from .user_type import UserType
+from .booking_status import BookingStatus
 
 __all__ = [
     "db",
@@ -14,4 +16,6 @@ __all__ = [
     "ParkingBooking",
     "Floor",
     "Admin",
+    "UserType",
+    "BookingStatus"
 ]

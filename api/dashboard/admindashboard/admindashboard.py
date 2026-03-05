@@ -1,6 +1,6 @@
 from flask_restful import Resource
-from rolecheck import role_required
-from models.user_type import UserType
+from rolecheck.role_required import role_required
+from models import UserType
 
 class AdminDashboard(Resource):
     

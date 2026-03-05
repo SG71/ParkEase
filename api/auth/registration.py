@@ -27,14 +27,14 @@ class Registration(Resource):
             return {"message": "Missing JSON data"}, 400
 
         # Removing spaces from user data
-        name = data.get('name', '').strip().lower()
+        name = data.get('name', '').strip()
         email = data.get('email', '').strip().lower()
-        password = data.get('password', '')
+        password = data.get('password', '').strip()
         phone_no = data.get('phone_no', '').strip()
         country = data.get('country', '').strip()
-        state = data.get('state', '').strip().lower()
-        city = data.get('city', '').strip().lower()
-        address = data.get('address', '').strip().lower()
+        state = data.get('state', '').strip()
+        city = data.get('city', '').strip()
+        address = data.get('address', '').strip()
         pincode = data.get('pincode', '').strip()
         location_granted = data.get('location_permission', False)
         type = data.get('type')
@@ -42,21 +42,15 @@ class Registration(Resource):
         lng = data.get('longitude')
 
         # Checking if any data is missing
-        if not all([name, email, password, phone_no, state, city, address, pincode, type]):
+        if not all([name, email, password, phone_no, country, state, city, address, pincode]):
             return {"message": "All fields are required"}, 400
         
-        point_wkt = None
-        
-        if location_granted and lat and lng:
-            point_wkt = WKTElement(f'POINT({lng} {lat})', srid=4326)
-        else:
-            try:
-                search_query = f"{data.get('city')}, {data.get('state')}, {data.get('country')}"
-                geo_res = geolocator.geocode(search_query)
-                if geo_res:
-                    point_wkt = WKTElement(f'POINT({geo_res.longitude} {geo_res.latitude})', srid=4326)
-            except Exception as e:
-                print(f"Fallback geocoding failed: {e}")
+        # Basic format validation for state & city (security)
+        if not re.match(r"^[a-zA-Z\s\-']+$", state):
+            return {"message": "Invalid state format"}, 422
+
+        if not re.match(r"^[a-zA-Z\s\-']+$", city):
+            return {"message": "Invalid city format"}, 422
 
         # Minimum password length
         if len(password) < 6:
@@ -139,17 +133,82 @@ class Registration(Resource):
         except EmailNotValidError as e:
             return {"message": str(e)}, 422
 
-
         if User.query.filter_by(email=email).first():
             return {"message": "Email already exists"}, 409
 
-        if User.query.filter_by(phone_no=phone_no).first():
+        if User.query.filter_by(phone_no=formatted_number).first():
             return {"message": "Phone number already exists"}, 409
 
         try:
             user_type = UserType(type)
         except ValueError:
             return {"message": "Invalid user type"}, 422
+        
+        # Geocoding validation 
+        point_wkt = None
+        geo_city = city
+        geo_state = state
+
+        try:
+            if location_granted and lat and lng:
+                # GPS Flow
+                try:
+                    lat = float(lat)
+                    lng = float(lng)
+                    if not (-90 <= lat <= 90 and -180 <= lng <= 180):
+                        return {"message": "Invalid latitude/longitude range"}, 422
+                except ValueError:
+                    return {"message": "Latitude and longitude must be numbers"}, 422
+
+                # Reverse geocode to check country
+                geo_res = geolocator.reverse(f"{lat}, {lng}", addressdetails=True)
+                if not geo_res:
+                    return {"message": "Unable to verify GPS location"}, 422
+
+                address_details = geo_res.raw.get("address", {})
+                gps_country = address_details.get("country_code", "").upper()
+                geo_city = (
+                    address_details.get("city")
+                    or address_details.get("town")
+                    or address_details.get("village")
+                    or geo_city
+                )
+                geo_state = address_details.get("state", geo_state)
+
+                # GPS Spoofing Check 
+                if gps_country != country_code:
+                    return {"message": "GPS location does not match selected country"}, 422
+
+                # IP-based country check (basic spoofing prevention)
+                ip_country = self.get_country_from_ip(request.remote_addr)
+                if ip_country and ip_country != gps_country:
+                    return {"message" : "Warning: IP country differs from GPS"}, 422
+
+                point_wkt = WKTElement(f"POINT({lng} {lat})", srid=4326)
+
+            else:
+                # Fallback Flow 
+                search_query = f"{city}, {state}, {country}"
+                geo_res = geolocator.geocode(search_query, addressdetails=True)
+                if not geo_res:
+                    return {"message": "Unable to geocode provided location"}, 422
+
+                address_details = geo_res.raw.get("address", {})
+                geo_country = address_details.get("country_code", "").upper()
+                if geo_country != country_code:
+                    return {"message": "Provided city/state does not match selected country"}, 422
+
+                geo_city = (
+                    address_details.get("city")
+                    or address_details.get("town")
+                    or address_details.get("village")
+                    or geo_city
+                )
+                geo_state = address_details.get("state", geo_state)
+                point_wkt = WKTElement(f"POINT({geo_res.longitude} {geo_res.latitude})", srid=4326)
+
+        except Exception as e:
+            return {"message": "Failed to process location"}, 500
 
         try:
             user = User(
@@ -180,10 +239,8 @@ class Registration(Resource):
             print(e)
             return {"message": "Something went wrong"}, 500
 
-
         access_token = create_access_token(identity=str(user.id), additional_claims={"role": user.user_type})
         refresh_token = create_refresh_token(identity=str(user.id), additional_claims={"role": user.user_type})
-
 
         return {
             "message": "Registration successful",

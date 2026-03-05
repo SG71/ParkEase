@@ -15,4 +15,4 @@ class ParkingSpot(db.Model):
 
     @property
     def full_spot_id(self):
-        return f"{self.floor.floor_id}-{self.spot_id}"
+        return f"{self.floor.label}-{self.spot_id}"

@@ -1,5 +1,6 @@
 from models.model import db
 from geoalchemy2 import Geography
+from sqlalchemy import Index
 
 class User(db.Model):
     __tablename__ = "user"
@@ -20,5 +21,6 @@ class User(db.Model):
 
     __table_args__ = (
         db.UniqueConstraint('email', 'phone_no', name='unique_user'),
+        Index('idx_user_location', 'current_location', postgresql_using='gist')
     )
 
