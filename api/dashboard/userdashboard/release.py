@@ -61,22 +61,26 @@ class Release(Resource):
                 return {"message": "No active booking found for this user"}, 403
 
             leaving_timestamp = datetime.now(timezone.utc)
-
-            total_hour = curr_booking.get_total_hour
-            total_cost = curr_booking.get_total_cost
             
-
             curr_booking.leaving_timestamp = leaving_timestamp
             curr_booking.status = BookingStatus.BOOKING_COMPLETED
 
             spot.status = BookingStatus.SPOT_AVAILABLE
+
+            booking_currency = curr_booking.currency
+            exchange_rate = curr_booking.exchange_rate
+
+            total_hour = curr_booking.get_total_hour
+            total_cost = curr_booking.get_total_cost
 
             db.session.commit()
 
             return {
                 "message": "Booking successfully completed",
                 "booking_id": curr_booking.id,
-                "total_cost": total_cost,
+                "total_cost": round(total_cost, 2),
+                "currency": booking_currency,
+                "exchange_rate": round(exchange_rate, 4),
                 "total_time_in_hours": total_hour
             }, 200
 

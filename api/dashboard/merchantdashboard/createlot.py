@@ -115,7 +115,8 @@ class CreateLot(Resource):
                 pincode=pincode,
                 location_name=location_name,
                 price=float(price),
-                location_coordinates=point_wkt
+                location_coordinates=point_wkt,
+                user_id = user_id
             )
 
             db.session.add(new_lot)

@@ -8,6 +8,8 @@ from geoalchemy2.elements import WKTElement
 from zoneinfo import ZoneInfo
 from models import db, ParkingLot, User, Floor, ParkingSpot, ParkingBooking, UserType, BookingStatus
 from rolecheck.role_required import role_required
+from currency import currency
+from forex_python.converter import CurrencyRates, RatesNotAvailableError
 
 class Booking(Resource):
 
@@ -77,7 +79,11 @@ class Booking(Resource):
         if not lots_with_distance:
             return {"message": "No parking found in this range"}, 404
 
+        user = User.query.get(user_id)
+        user_country_code = user.country_code
         results = []
+
+        c = CurrencyRates()
 
         for lot, distance in lots_with_distance:
 
@@ -94,10 +100,34 @@ class Booking(Resource):
             distance_km = round(distance / 1000, 2)
             eta_minutes = max(1, round((distance_km / 30) * 60))
 
+            lot_currency = currency.get(lot.country)
+            if not lot_currency:
+                continue  
+
+            converted_price = float(lot.price)
+            exchange_rate = 1.0
+            final_currency = lot_currency
+            conversion_applied = False
+
+            if user_country_code != lot.country:
+                user_currency = currency.get(user_country_code)
+                if user_currency:
+                    try:
+                        exchange_rate = c.get_rate(lot_currency, user_currency)
+                        converted_price = converted_price * exchange_rate
+                        final_currency = user_currency
+                        conversion_applied = True
+                    except RatesNotAvailableError:
+                        pass 
+
             results.append({
                 "lot_id": lot.id,
                 "location_name": lot.location_name,
-                "price_per_hour": lot.price,
+                "original_price": float(lot.price),
+                "original_currency": lot_currency,
+                "converted_price": round(converted_price, 2),
+                "user_currency": final_currency,
+                "exchange_rate": round(exchange_rate, 4),
                 "distance_km": distance_km,
                 "eta_minutes": eta_minutes,
                 "available_spots": available_spots,
@@ -107,12 +137,13 @@ class Booking(Resource):
         if not results:
             return {"message": "No available spots in this range"}, 404
 
-        results.sort(key=lambda x: (x["price_per_hour"], x["distance_km"]))
+        results.sort(key=lambda x: (x["converted_price"], x["distance_km"]))
 
         return {
             "radius_km": radius_km,
             "total_results": len(results),
-            "parking_lots": results
+            "parking_lots": results,
+            "conversion": conversion_applied
         }, 200
 
 
@@ -170,25 +201,57 @@ class Booking(Resource):
 
             spot.status = BookingStatus.SPOT_BOOKED
 
+            user = User.query.get(user_id)
+            if not user:
+                return {"message": "User not found"}, 404
+            
+            user_country_code = user.country_code
+            lot_country_code = lot.country
+
+            cost_per_unit = float(lot.price)
+            lot_currency = currency.get(lot_country_code) 
+
+            if not lot_currency:
+                return {"message": f"Currency not defined for lot country {lot_country_code}"}, 500
+            
+            exchange_rate = 1.0
+            final_currency = lot_currency
+
+            if user_country_code != lot_country_code:
+            # Get user currency from your dictionary
+                user_currency = currency.get(user_country_code)
+                if not user_currency:
+                    return {"message": f"Currency not found for user country {user_country_code}"}, 400
+
+                try:
+                    c = CurrencyRates()
+                    exchange_rate = c.get_rate(lot_currency, user_currency)
+                    cost_per_unit = cost_per_unit * exchange_rate
+                    final_currency = user_currency
+                except RatesNotAvailableError:
+                    return {"message": "Exchange rate not available"}, 500
+
             reservation = ParkingBooking(
                 spot_id=spot.id,
-                user_id=user_id,
-                cost_per_unit=lot.price,
-                parking_timezone=timezone
+                user_id=user.id,
+                cost_per_unit=cost_per_unit,
+                parking_timezone=timezone,
+                currency=final_currency,
+                exchange_rate=exchange_rate
             )
 
             db.session.add(reservation)
             db.session.commit()
 
-            return {
+        except SQLAlchemyError as e:
+            db.session.rollback()
+            return {"message": "Booking failed", "error": str(e)}, 500
+        
+        return {
                 "message": "Booking Successful",
                 "booking": {
                     "booking_id": reservation.id,
                     "spot": spot.full_spot_id,
                     "cost": float(reservation.cost_per_unit)
-                }
-            }, 200
-
-        except SQLAlchemyError as e:
-            db.session.rollback()
-            return {"message": "Booking failed", "error": str(e)}, 500
+                           }
+               }, 200

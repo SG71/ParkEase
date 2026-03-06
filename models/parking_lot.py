@@ -14,6 +14,7 @@ class ParkingLot(db.Model):
     pincode = db.Column(db.String, nullable=False)
     floors = db.relationship('Floor', backref='parking_lot', cascade="all, delete", lazy=True)
     location_coordinates = db.Column(Geography(geometry_type='POINT', srid=4326), nullable=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False)
 
     __table_args__ = (
         Index('idx_lot_location', 'location_coordinates', postgresql_using='gist'),
