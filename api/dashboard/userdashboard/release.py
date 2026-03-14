@@ -1,10 +1,11 @@
 from flask_restful import Resource
-from models import db, ParkingSpot, ParkingBooking, ParkingLot, Floor, BookingStatus, UserType
+from models import db, ParkingSpot, ParkingBooking, ParkingLot, Floor, BookingStatus, UserType, AvailableStatus
 from datetime import datetime, timezone
 from flask_jwt_extended import get_jwt_identity
 from flask import request
 from sqlalchemy.exc import SQLAlchemyError
 from rolecheck.role_required import role_required
+from background_tasks import check_and_delete_spot, check_and_block_floor, check_and_block_lot, check_and_block_spot, check_and_delete_floor, check_and_delete_lot
 
 class Release(Resource):
     @role_required(UserType.PARKING_USER)
@@ -12,7 +13,7 @@ class Release(Resource):
         user_id = int(get_jwt_identity())
         data = request.get_json()
 
-        if not data:
+        if not data:    
             return {"message": "Missing data"}, 400
 
         lot_id = data.get('lot_id')
@@ -29,16 +30,27 @@ class Release(Resource):
         if lot_id <= 0 or spot_id <= 0 or floor_id <= 0:
             return {"message": "Only positive IDs"}, 400
 
-        lot = ParkingLot.query.get(lot_id)
+        lot = ParkingLot.query.filter(
+            ParkingLot.id == lot_id,
+            ParkingLot.available.in_([AvailableStatus.ACTIVE, AvailableStatus.PENDING])  # CHANGED
+        ).first()
         if not lot:
             return {"message": "Lot not found"}, 404
 
-        floor = Floor.query.filter_by(parking_lot_id=lot_id, floor_id=floor_id).first()
+        floor = Floor.query.filter(
+            Floor.parking_lot_id == lot_id,
+            Floor.floor_id == floor_id,
+            Floor.available.in_([AvailableStatus.ACTIVE, AvailableStatus.PENDING])  
+        ).first()
 
         if not floor:
             return {"message": "Floor not found"}, 404
 
-        spot = ParkingSpot.query.filter_by(floor_id=floor.id, spot_id=spot_id).with_for_update().first()
+        spot = ParkingSpot.query.filter(
+            ParkingSpot.floor_id == floor.id,
+            ParkingSpot.spot_id == spot_id,
+            ParkingSpot.available.in_([AvailableStatus.ACTIVE, AvailableStatus.PENDING])  
+        ).with_for_update().first()
 
         if not spot:
             return {"message": "Spot not found"}, 404
@@ -59,6 +71,9 @@ class Release(Resource):
 
             if not curr_booking:
                 return {"message": "No active booking found for this user"}, 403
+            
+            if curr_booking.status != BookingStatus.BOOKING_ACTIVE:
+                return {"message": "Booking already closed"}, 400
 
             leaving_timestamp = datetime.now(timezone.utc)
             
@@ -74,6 +89,15 @@ class Release(Resource):
             total_cost = curr_booking.get_total_cost
 
             db.session.commit()
+
+            check_and_block_spot.delay(spot.id)
+            check_and_delete_spot.delay(spot.id)
+
+            check_and_block_floor.delay(floor.id)
+            check_and_delete_floor.delay(floor.id)
+
+            check_and_block_lot.delay(lot.id)
+            check_and_delete_lot.delay(lot.id)
 
             return {
                 "message": "Booking successfully completed",

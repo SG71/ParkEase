@@ -1,4 +1,8 @@
 from models.model import db
+from sqlalchemy import func
+from models.parking_spot import ParkingSpot
+from models.available_status import AvailableStatus
+from sqlalchemy import Enum
 
 class Floor(db.Model):
     __tablename__ = 'floor'
@@ -8,6 +12,7 @@ class Floor(db.Model):
     floor_id = db.Column(db.Integer, nullable=False)  
 
     spots = db.relationship('ParkingSpot', backref='floor', cascade="all, delete-orphan", lazy=True)
+    available = db.Column(Enum(AvailableStatus, name="floor_available"), nullable=False, default=AvailableStatus.ACTIVE)
 
     __table_args__ = (
         db.UniqueConstraint('parking_lot_id', 'floor_id', name='unique_floor_per_lot'),
@@ -21,3 +26,8 @@ class Floor(db.Model):
         elif self.floor_id == 0:
             return "G"
         return f"F{self.floor_id}"
+    
+    @property
+    def total_spot_count(self):
+        count = db.session.query(func.count(ParkingSpot.id)).filter(ParkingSpot.floor_id == self.id).scalar()
+        return count

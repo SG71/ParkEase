@@ -10,4 +10,7 @@ class MerchantDashboard(Resource):
         
         user_id = int(get_jwt_identity())
 
-        return {"message" : "Merchant Login Approved"}, 200
+        return {
+                "message" : "Merchant Login Approved",
+                "user id" : user_id
+               }, 200

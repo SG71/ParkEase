@@ -3,10 +3,10 @@ from flask import request
 from flask_jwt_extended import get_jwt_identity
 from sqlalchemy import func, select
 from sqlalchemy.orm import selectinload
-from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.exc import SQLAlchemyError, IntegrityError
 from geoalchemy2.elements import WKTElement
 from zoneinfo import ZoneInfo
-from models import db, ParkingLot, User, Floor, ParkingSpot, ParkingBooking, UserType, BookingStatus
+from models import db, ParkingLot, User, Floor, ParkingSpot, ParkingBooking, UserType, BookingStatus, AvailableStatus
 from rolecheck.role_required import role_required
 from currency import currency
 from forex_python.converter import CurrencyRates, RatesNotAvailableError
@@ -18,6 +18,9 @@ class Booking(Resource):
         user_id = int(get_jwt_identity())
         data = request.get_json()
 
+        if not data:
+            return {"message": "Missing data"}, 400
+        
         radius_param = data.get("radius_km", "5")
 
         try:
@@ -38,10 +41,7 @@ class Booking(Resource):
             func.ST_X(User.current_location)
         ).filter(User.id == user_id).first()
 
-        if not user_coords:
-            return {"message": "User not found"}, 404
-
-        if not user_coords[0] or not user_coords[1]:
+        if not user_coords or not all(user_coords):
             return {"message": "User location not set"}, 400
 
         user_lat, user_lng = user_coords
@@ -51,7 +51,7 @@ class Booking(Resource):
 
         user_point = WKTElement(f"POINT({user_lng} {user_lat})", srid=4326)
 
-        distance_expr = func.ST_Distance(
+        distance_expr = func.ST_DistanceSphere(
             ParkingLot.location_coordinates,
             user_point
         ).label("distance")
@@ -61,6 +61,7 @@ class Booking(Resource):
                 db.session.query(ParkingLot, distance_expr)
                 .filter(
                     ParkingLot.location_coordinates.isnot(None),
+                    ParkingLot.available == AvailableStatus.ACTIVE,
                     func.ST_DWithin(
                         ParkingLot.location_coordinates,
                         user_point,
@@ -85,14 +86,20 @@ class Booking(Resource):
 
         c = CurrencyRates()
 
+        conversion_applied_any = False
+
         for lot, distance in lots_with_distance:
 
-            available_spots = sum(
-                1
-                for floor in lot.floors
-                for spot in floor.spots
-                if spot.status == BookingStatus.SPOT_AVAILABLE
-            )
+            available_spots = 0
+
+            for floor in lot.floors:
+                if floor.available == AvailableStatus.ACTIVE:
+                    for spot in floor.spots:
+                        if (
+                            spot.available == AvailableStatus.ACTIVE
+                            and spot.status == BookingStatus.SPOT_AVAILABLE
+                        ):
+                            available_spots += 1
 
             if available_spots == 0:
                 continue
@@ -119,6 +126,8 @@ class Booking(Resource):
                         conversion_applied = True
                     except RatesNotAvailableError:
                         pass 
+            
+            conversion_applied_any = conversion_applied_any or conversion_applied
 
             results.append({
                 "lot_id": lot.id,
@@ -170,78 +179,93 @@ class Booking(Resource):
             _ = ZoneInfo(timezone)
         except Exception:
             timezone = "UTC"
-
-        lot = ParkingLot.query.filter_by(id=lot_id).first()
-        if not lot:
-            return {"message": "Lot not found"}, 404
-
-        floor = Floor.query.filter_by(
-            parking_lot_id=lot_id,
-            floor_id=floor_id
+        
+        existing_booking = ParkingBooking.query.filter_by(
+            user_id=user_id,
+            status=BookingStatus.BOOKING_ACTIVE
         ).first()
 
-        if not floor:
-            return {"message": "Floor not found"}, 404
+        if existing_booking:
+            return {"message": "User already has an active booking"}, 400
 
         try:
-            spot = db.session.execute(
-                select(ParkingSpot)
-                .where(
-                    ParkingSpot.spot_id == spot_id,
-                    ParkingSpot.floor_id == floor.id
+
+            with db.session.begin():
+
+                lot = ParkingLot.query.filter_by(id=lot_id, available=AvailableStatus.ACTIVE).first()
+                if not lot:
+                    return {"message": "Lot not found"}, 404
+
+                floor = Floor.query.filter_by(
+                    parking_lot_id=lot_id,
+                    floor_id=floor_id,
+                    available=AvailableStatus.ACTIVE
+                ).first()
+
+                if not floor:
+                    return {"message": "Floor not found"}, 404
+                
+                spot = db.session.execute(
+                    select(ParkingSpot)
+                    .where(
+                        ParkingSpot.spot_id == spot_id,
+                        ParkingSpot.floor_id == floor.id,
+                        ParkingSpot.available == AvailableStatus.ACTIVE
+                    )
+                    .with_for_update()
+                ).scalar_one_or_none()
+
+                if not spot:
+                    return {"message": "Spot not found"}, 404
+
+                if spot.status == BookingStatus.SPOT_BOOKED:
+                    return {"message": "Spot already booked"}, 400
+
+                spot.status = BookingStatus.SPOT_BOOKED
+
+                user = User.query.get(user_id)
+                if not user:
+                    return {"message": "User not found"}, 404
+            
+                user_country_code = user.country_code
+                lot_country_code = lot.country
+
+                cost_per_unit = float(lot.price)
+                lot_currency = currency.get(lot_country_code) 
+
+                if not lot_currency:
+                    return {"message": f"Currency not defined for lot country {lot_country_code}"}, 500
+                
+                exchange_rate = 1.0
+                final_currency = lot_currency
+
+                if user_country_code != lot_country_code:
+                    user_currency = currency.get(user_country_code)
+                    if not user_currency:
+                        return {"message": f"Currency not found for user country {user_country_code}"}, 400
+
+                    try:
+                        c = CurrencyRates()
+                        exchange_rate = c.get_rate(lot_currency, user_currency)
+                        cost_per_unit = cost_per_unit * exchange_rate
+                        final_currency = user_currency
+                    except RatesNotAvailableError:
+                        return {"message": "Exchange rate not available"}, 500
+
+                reservation = ParkingBooking(
+                    spot_id=spot.id,
+                    user_id=user.id,
+                    cost_per_unit=cost_per_unit,
+                    parking_timezone=timezone,
+                    currency=final_currency,
+                    exchange_rate=exchange_rate
                 )
-                .with_for_update()
-            ).scalar_one_or_none()
 
-            if not spot:
-                return {"message": "Spot not found"}, 404
+                db.session.add(reservation)
 
-            if spot.status == BookingStatus.SPOT_BOOKED:
-                return {"message": "Spot already booked"}, 400
-
-            spot.status = BookingStatus.SPOT_BOOKED
-
-            user = User.query.get(user_id)
-            if not user:
-                return {"message": "User not found"}, 404
-            
-            user_country_code = user.country_code
-            lot_country_code = lot.country
-
-            cost_per_unit = float(lot.price)
-            lot_currency = currency.get(lot_country_code) 
-
-            if not lot_currency:
-                return {"message": f"Currency not defined for lot country {lot_country_code}"}, 500
-            
-            exchange_rate = 1.0
-            final_currency = lot_currency
-
-            if user_country_code != lot_country_code:
-            # Get user currency from your dictionary
-                user_currency = currency.get(user_country_code)
-                if not user_currency:
-                    return {"message": f"Currency not found for user country {user_country_code}"}, 400
-
-                try:
-                    c = CurrencyRates()
-                    exchange_rate = c.get_rate(lot_currency, user_currency)
-                    cost_per_unit = cost_per_unit * exchange_rate
-                    final_currency = user_currency
-                except RatesNotAvailableError:
-                    return {"message": "Exchange rate not available"}, 500
-
-            reservation = ParkingBooking(
-                spot_id=spot.id,
-                user_id=user.id,
-                cost_per_unit=cost_per_unit,
-                parking_timezone=timezone,
-                currency=final_currency,
-                exchange_rate=exchange_rate
-            )
-
-            db.session.add(reservation)
-            db.session.commit()
+        except IntegrityError:
+            db.session.rollback()
+            return {"message": "Spot already booked"}, 409
 
         except SQLAlchemyError as e:
             db.session.rollback()

@@ -19,4 +19,7 @@ class UserDashboard(Resource):
             .filter_by(user_id=user_id, status=BookingStatus.BOOKING_ACTIVE).order_by(ParkingBooking.parking_timestamp).all()
         )
 
-        return {"active_bookings" : self.schema.dump(records)}, 200
+        return {
+                "active_bookings" : self.schema.dump(records),
+                "user id" : user_id
+               }, 200

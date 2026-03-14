@@ -251,7 +251,7 @@ class Registration(Resource):
                 "name": user.name,
                 "role": user.user_type
             }
-        }, 200
+        }, 201
     
     @staticmethod
     def validate_postal_code(pincode, country_name):

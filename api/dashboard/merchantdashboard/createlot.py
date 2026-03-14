@@ -130,41 +130,41 @@ class CreateLot(Resource):
                 total_number_of_spots = floor_data.get("total_number_of_spots")
 
                 if floor_number is None or total_number_of_spots is None:
-                    db.session.rollback()
-                    return {"message" : "Each floor must have floor_number and total_number_of_spots"}, 400
-                
+                    return {"message": "Each floor must have floor number and total number of spots"}, 400
+
                 try:
                     floor_number = int(floor_number)
-                    total_spots = int(total_spots)
+                    total_spots = int(total_number_of_spots)
                 except ValueError:
-                    return {"message": "floor_number and total_number_of_spots must be integers"}, 422
-                
+                    return {"message": "Floor number and total number of spots must be integers"}, 422
+
                 if floor_number in seen_floor:
-                    return {"message" : f"Duplicate floor number {floor_number}"}, 422
-                
+                    return {"message": f"Duplicate floor number {floor_number}"}, 422
+
                 seen_floor.add(floor_number)
 
                 if total_spots <= 0:
-                    return {"message": "total_number_of_spots must be greater than 0"}, 422
+                    return {"message": "Total number of spots must be greater than 0"}, 422
 
                 new_floor = Floor(
-                    parking_lot_id=new_lot.id,
+                    parking_lot_id=lot.id,
                     floor_id=floor_number
-                    )
+                )
 
                 db.session.add(new_floor)
                 db.session.flush()
 
                 spot_objects = [
                     ParkingSpot(
-                        floor_id = new_floor.id,
-                        spot_id = i
+                        floor_id=new_floor.id,
+                        spot_id=i
                     )
-                    for i in range(1, total_number_of_spots+1)
+                    for i in range(1, total_spots + 1)
                 ]
 
                 db.session.bulk_save_objects(spot_objects)
-                db.session.commit()
+
+            db.session.commit()
                 
         except IntegrityError:
             db.session.rollback()
@@ -181,7 +181,7 @@ class CreateLot(Resource):
 
         return {
             "message": "Lot successfully created"
-        }, 200
+        }, 201
         
     @staticmethod
     def validate_postal_code(pincode, country_name):

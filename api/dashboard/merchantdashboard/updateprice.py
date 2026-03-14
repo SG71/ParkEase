@@ -4,7 +4,6 @@ from models import ParkingLot, UserType, db
 from flask_jwt_extended import get_jwt_identity
 from flask import request
 
-
 class UpdatePrice(Resource):
 
     @role_required(UserType.PARKING_MERCHANT)
