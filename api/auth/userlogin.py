@@ -41,7 +41,6 @@ class UserLogin(Resource):
                 db.session.rollback()
                 print(f"Failed to update login location: {e}")
 
-        # Create tokens
         access_token = create_access_token(identity=str(user.id), additional_claims={"role": user.user_type})
 
         refresh_token = create_refresh_token(identity=str(user.id), additional_claims={"role": user.user_type})

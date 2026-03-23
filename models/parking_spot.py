@@ -5,7 +5,7 @@ from sqlalchemy import Enum
 
 class ParkingSpot(db.Model):
     __tablename__ = 'parking_spot'
-    id = db.Column(db.Integer, primary_key=True)
+    id = db.Column(db.Integer, primary_key=True, autoincrement=True)
     floor_id = db.Column(db.Integer, db.ForeignKey('floor.id'), nullable=False)
     spot_id = db.Column(db.Integer, nullable=False)
     status = db.Column(Enum(BookingStatus, name="spot_booking_status"), nullable=False, default=BookingStatus.SPOT_AVAILABLE)
@@ -13,7 +13,6 @@ class ParkingSpot(db.Model):
 
     __table_args__ = (
         db.UniqueConstraint('floor_id', 'spot_id', name='unique_spot_per_floor'),
-        db.UniqueConstraint('spot_id', 'status', name='unique_active_booking_per_spot'),
     )
 
     @property

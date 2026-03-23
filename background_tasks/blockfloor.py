@@ -1,5 +1,7 @@
 from models import Floor, ParkingSpot, BookingStatus, AvailableStatus, db
+from extensions import celery
 
+@celery.task
 def check_and_block_floor(floor_id: int):
 
     try:
@@ -26,3 +28,6 @@ def check_and_block_floor(floor_id: int):
     except Exception as e:
         db.session.rollback()
         print(f"Error blocking floor {floor_id}: {e}")
+
+    finally:
+        db.session.close()

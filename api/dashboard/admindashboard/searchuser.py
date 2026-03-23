@@ -1,20 +1,22 @@
 from flask_restful import Resource
-from schemas import ActiveBooking, CompletedBooking, UserData
+from schemas import ActiveBooking, CompletedBooking, UserSchema
 from models import ParkingBooking, ParkingSpot, Floor, User, UserType, BookingStatus
 from sqlalchemy.orm import selectinload
 from flask import request
 from rolecheck.role_required import role_required
+from extensions import redis_client
+import json
 
 class SearchUser(Resource):
 
-    schema1 = ActiveBooking(many = True)
-    schema2 = CompletedBooking(many = True)
-    schema3 = UserData()
-
     @role_required(UserType.ADMIN)
     def post(self):
+
+        schema1 = ActiveBooking(many = True)
+        schema2 = CompletedBooking(many = True)
+        schema3 = UserSchema()
         
-        data = request.get_json
+        data = request.get_json()
 
         user_id = data.get("user_id")
 
@@ -25,6 +27,16 @@ class SearchUser(Resource):
         
         if user_id <= 0:
             return {"message": "Only positive IDs"}, 400
+        
+        cache_key = f"user:{user_id}"
+
+        try:
+            cache_data = redis_client.get(cache_key)
+        except Exception:
+            cache_data = None
+
+        if cache_data:
+            return json.loads(cache_data), 200
         
         user = User.query.filter_by(id=int(user_id)).first()
 
@@ -41,11 +53,17 @@ class SearchUser(Resource):
             .filter_by(user_id = user_id, status=BookingStatus.BOOKING_COMPLETED).order_by(ParkingBooking.parking_timestamp).all()
         )
 
-        return {
+        result = {
             "message": "User Details along with parking history",
-            "user_data": self.schema3.dump(user),
-            "active_booking": self.schema1.dump(active_booking),
-            "completed_booking" : self.schema2.dump(completed_booking)
-        }, 200
+            "user_data": schema3.dump(user),
+            "active_booking": schema1.dump(active_booking),
+            "completed_booking" : schema2.dump(completed_booking)
+        }
+
+        TTL = 120
+
+        redis_client.setex(cache_key, TTL, json.dumps(result))
+
+        return result, 200
 
 

@@ -1,5 +1,7 @@
 from models import ParkingLot, Floor, ParkingSpot, BookingStatus, AvailableStatus, db
+from extensions import celery
 
+@celery.task
 def check_and_block_lot(lot_id: int):
 
     try:
@@ -28,3 +30,6 @@ def check_and_block_lot(lot_id: int):
     except Exception as e:
         db.session.rollback()
         print(f"Error blocking lot {lot_id}: {e}")
+
+    finally:
+        db.session.close()

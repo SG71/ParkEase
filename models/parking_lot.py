@@ -3,20 +3,21 @@ from geoalchemy2 import Geography
 from sqlalchemy import Index
 from models.available_status import AvailableStatus
 from sqlalchemy import Enum
+from sqlalchemy import Numeric
 
 class ParkingLot(db.Model):
     __tablename__ = 'parking_lot'
     id = db.Column(db.Integer, primary_key=True, autoincrement=True)
     location_name = db.Column(db.String, nullable=False)
-    price = db.Column(db.Float, nullable=False)
+    price = db.Column(Numeric(10, 2), nullable=False)
     country = db.Column(db.String(2), nullable=False)
-    city = db.Column(db.String, nullable=False)
-    state = db.Column(db.String, nullable=False)
-    address = db.Column(db.String, nullable=False)
-    pincode = db.Column(db.String, nullable=False)
+    city = db.Column(db.String(100), nullable=False)
+    state = db.Column(db.String(100), nullable=False)
+    address = db.Column(db.String(255), nullable=False)
+    pincode = db.Column(db.String(20), nullable=False)
     floors = db.relationship('Floor', backref='parking_lot', cascade="all, delete", lazy=True)
     location_coordinates = db.Column(Geography(geometry_type='POINT', srid=4326), nullable=True)
-    user_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False)
+    user_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False, index=True)
     available = db.Column(Enum(AvailableStatus, name="lot_available"), nullable=False, default=AvailableStatus.ACTIVE)
 
     __table_args__ = (

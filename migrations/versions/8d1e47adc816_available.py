@@ -39,7 +39,7 @@ def upgrade():
     )
 
     op.add_column(
-        "lot",
+        "parking_lot",
         sa.Column(
             "available",
             available_status,
@@ -49,7 +49,7 @@ def upgrade():
     )
 
     op.add_column(
-        "spot",
+        "parking_spot",
         sa.Column(
             "available",
             available_status,
@@ -58,21 +58,8 @@ def upgrade():
         )
     )
 
-    op.create_unique_constraint(
-        "unique_active_booking_per_spot",
-        "booking",
-        ["spot_id", "status"]
-    )
-
-
 def downgrade():
     
-    op.drop_constraint(
-        "unique_active_booking_per_spot",
-        "booking",
-        type_="unique"
-    )
-
     op.drop_column("spot", "available")
     op.drop_column("lot", "available")
     op.drop_column("floor", "available")

@@ -1,13 +1,11 @@
 from models.model import db
-from sqlalchemy import func
-from models.parking_spot import ParkingSpot
 from models.available_status import AvailableStatus
 from sqlalchemy import Enum
 
 class Floor(db.Model):
     __tablename__ = 'floor'
 
-    id = db.Column(db.Integer, primary_key=True)
+    id = db.Column(db.Integer, primary_key=True, autoincrement=True)
     parking_lot_id = db.Column(db.Integer, db.ForeignKey('parking_lot.id'), nullable=False)
     floor_id = db.Column(db.Integer, nullable=False)  
 
@@ -20,7 +18,6 @@ class Floor(db.Model):
 
     @property
     def label(self):
-
         if self.floor_id < 0:
             return f"B{abs(self.floor_id)}"
         elif self.floor_id == 0:
@@ -29,5 +26,4 @@ class Floor(db.Model):
     
     @property
     def total_spot_count(self):
-        count = db.session.query(func.count(ParkingSpot.id)).filter(ParkingSpot.floor_id == self.id).scalar()
-        return count
+        return len(self.spots)

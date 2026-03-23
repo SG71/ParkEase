@@ -29,21 +29,4 @@ class User(db.Model):
         Index('idx_user_location', 'current_location', postgresql_using='gist')
     )
 
-    @property
-    def country_code(self):
-        """
-        Returns ISO country code from current_location using geopy.
-        Falls back to self.country if current_location is missing or geocoding fails.
-        """
-        if self.current_location:
-            try:
-                coords = str(self.current_location)
-                lng, lat = coords.strip("POINT()").split()
-                lat, lng = float(lat), float(lng)
-                location = geolocator.reverse((lat, lng), language="en", exactly_one=True)
-                if location and "country_code" in location.raw["address"]:
-                    return location.raw["address"]["country_code"].upper()
-            except Exception:
-                pass
-        return self.country.upper()
 
