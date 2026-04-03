@@ -4,6 +4,12 @@ from models import Floor, ParkingSpot, AvailableStatus, BookingStatus, UserType,
 from rolecheck.role_required import role_required
 from flask_jwt_extended import get_jwt_identity
 from background_tasks.blockfloor import check_and_block_floor
+from marshmallow import ValidationError
+from schemas import LotFloorSchema
+from services.availability_checks import (
+    validate_lot_active,
+    validate_floor_blockable
+)
 
 class BlockFloor(Resource):
 
@@ -13,26 +19,15 @@ class BlockFloor(Resource):
         user_id = int(get_jwt_identity())
         data = request.get_json()
 
-        if not data:
-            return {"message": "Missing JSON body"}, 400
-
-        lot_id = data.get('lot_id')
-        floor_id = data.get('floor_id')
-
-        if lot_id is None:
-            return {"message": "Lot ID is required"}, 400
-
-        if floor_id is None:
-            return {"message": "Floor ID is required"}, 400
+        schema = LotFloorSchema()
 
         try:
-            lot_id = int(lot_id)
-            floor_id = int(floor_id)
-        except ValueError:
-            return {"message": "Lot ID and Floor ID must be integers"}, 400
+            data = schema.load(request.get_json())
+        except ValidationError as err:
+            return {"errors": err.messages}, 422
 
-        if lot_id <= 0 or floor_id <= 0:
-            return {"message": "Invalid Lot ID or Floor ID"}, 400
+        lot_id = data["lot_id"]
+        floor_id = data["floor_id"]
 
         try:
 
@@ -52,14 +47,13 @@ class BlockFloor(Resource):
             if not floor:
                 return {"message": "Floor not found"}, 404
 
-            if floor.available == AvailableStatus.BLOCK:
-                return {"message": "Floor is already blocked"}, 400
+            error = validate_lot_active(lot)
+            if error:
+                return {"message": error[0]}, error[1]
 
-            if floor.available == AvailableStatus.PENDING:
-                return {"message": "Floor blocking is already pending"}, 400
-
-            if floor.available == AvailableStatus.DELETE:
-                return {"message": "Floor is deleted"}, 400
+            error = validate_floor_blockable(floor)
+            if error:
+                return {"message": error[0]}, error[1]
 
             occupied_spot = db.session.query(ParkingSpot).filter(
                 ParkingSpot.floor_id == floor.id,

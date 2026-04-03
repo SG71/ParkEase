@@ -4,6 +4,9 @@ from flask import request
 from models import db, ParkingLot, Floor, ParkingSpot, BookingStatus, AvailableStatus, UserType
 from rolecheck.role_required import role_required
 from background_tasks.deletelot import check_and_delete_lot
+from schemas import LotID
+from marshmallow import ValidationError
+from services.availability_checks import validate_lot_deletable
 
 class DeleteLot(Resource):
 
@@ -13,10 +16,14 @@ class DeleteLot(Resource):
         user_id = int(get_jwt_identity())
         data = request.get_json()
 
-        lot_id = data.get("lot_id")
+        schema = LotID()
 
-        if not lot_id:
-            return {"message": "lot_id required"}, 400
+        try:
+            data = schema.load(request.get_json())
+        except ValidationError as err:
+            return {"errors": err.messages}, 422
+
+        lot_id = data["lot_id"]
 
         try:
 
@@ -25,11 +32,10 @@ class DeleteLot(Resource):
             if not lot:
                 return {"message": "Parking lot not found"}, 404
 
-            if lot.user_id != user_id:
-                return {"message": "Unauthorized"}, 403
+            error = validate_lot_deletable(lot)
+            if error:
+                return {"message": error[0]}, error[1]
 
-            if lot.available == AvailableStatus.DELETE:
-                return {"message": "Lot already deleted"}, 400
 
             if lot.available == AvailableStatus.PENDING:
                 return {"message": "Lot deletion already pending"}, 400

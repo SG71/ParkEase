@@ -8,23 +8,20 @@ class FloorSchema(Schema):
     label = fields.Method("get_label", dump_only=True)
     total_spot_count = fields.Method("get_total_spot_count", dump_only=True)
 
-    floor_id = fields.Int(required=True)
-    total_spots = fields.Int(required=True)
+    floor_number = fields.Int(required=True)
+    total_number_of_spots = fields.Int(required=True)
 
     available = fields.Str(load_default="ACTIVE")
 
-    @validates("floor_id")
+    @validates("floor_number")
     def validate_floor_id(self, value):
-        if not isinstance(value, int):
-            raise ValidationError("Floor ID must be an integer")
-
         if value < -10:
             raise ValidationError("Too many basement levels")
 
         if value > 50:
             raise ValidationError("Too many floors")
 
-    @validates("total_spots")
+    @validates("total_number_of_spots")
     def validate_total_spots(self, value):
         if value <= 0:
             raise ValidationError("Total spots must be greater than 0")
@@ -41,6 +38,3 @@ class FloorSchema(Schema):
 
     def get_label(self, obj):
         return obj.label
-
-    def get_total_spot_count(self, obj):
-        return obj.total_spot_count

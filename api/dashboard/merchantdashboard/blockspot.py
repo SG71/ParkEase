@@ -4,6 +4,13 @@ from flask_jwt_extended import get_jwt_identity
 from models import Floor, ParkingSpot, ParkingLot, AvailableStatus, BookingStatus, UserType, db
 from rolecheck.role_required import role_required
 from background_tasks.blockspot import check_and_block_spot
+from marshmallow import ValidationError
+from schemas import AllID
+from services.availability_checks import (
+    validate_lot_active,
+    validate_floor_active,
+    validate_spot_blockable
+)
 
 class BlockSpot(Resource):
 
@@ -11,25 +18,24 @@ class BlockSpot(Resource):
     def post(self):
 
         user_id = int(get_jwt_identity())
-        data = request.get_json()
+        schema = AllID()
 
-        if not data:
-            return {"message": "Missing JSON body"}, 400
+        try:
+            data = schema.load(request.get_json())
+        except ValidationError as err:
+            return {"errors": err.messages}, 422
 
-        lot_id = data.get("lot_id")
-        floor_id = data.get("floor_id")
-        spot_id = data.get("spot_id")
-
-        if not lot_id or not floor_id or not spot_id:
-            return {"message": "lot_id, floor_id and spot_id required"}, 400
+        lot_id = data["lot_id"]
+        floor_id = data["floor_id"]
+        spot_id = data["spot_id"]
 
         try:
 
-            # Lock lot
             lot = ParkingLot.query.filter_by(id=lot_id).with_for_update().first()
 
-            if not lot:
-                return {"message": "Lot not found"}, 404
+            error = validate_lot_active(lot)
+            if error:
+                return {"message": error[0]}, error[1]
 
             if lot.user_id != user_id:
                 return {"message": "Unauthorized"}, 403
@@ -39,39 +45,29 @@ class BlockSpot(Resource):
                 floor_id=floor_id
             ).with_for_update().first()
 
-            if not floor:
-                return {"message": "Floor not found"}, 404
+            error = validate_floor_active(floor)
+            if error:
+                return {"message": error[0]}, error[1]
 
             spot = ParkingSpot.query.filter_by(
                 floor_id=floor.id,
                 spot_id=spot_id
             ).with_for_update().first()
 
-            if not spot:
-                return {"message": "Spot not found"}, 404
-
-            if spot.available == AvailableStatus.BLOCK:
-                return {"message": "Spot already blocked"}, 400
-
-            if spot.available == AvailableStatus.DELETE:
-                return {"message": "Spot already deleted"}, 400
-
-            if spot.available == AvailableStatus.PENDING:
-                return {"message": "Spot action already pending"}, 400
+            error = validate_spot_blockable(spot)
+            if error:
+                return {"message": error[0]}, error[1]
 
             occupied_spot = db.session.query(ParkingSpot).filter(
                 ParkingSpot.id == spot.id,
                 ParkingSpot.available == AvailableStatus.ACTIVE,
                 ParkingSpot.status != BookingStatus.SPOT_AVAILABLE
-            ).with_for_update().limit(1).first()
+            ).with_for_update().first()
 
             if not occupied_spot:
-
                 spot.available = AvailableStatus.BLOCK
                 status = "Blocked"
-
             else:
-
                 spot.available = AvailableStatus.PENDING
                 check_and_block_spot.delay(spot.id)
                 status = "Pending"

@@ -4,6 +4,9 @@ from flask import request
 from models import db, ParkingLot, Floor, ParkingSpot, BookingStatus, AvailableStatus, UserType
 from rolecheck.role_required import role_required
 from background_tasks.blocklot import check_and_block_lot
+from schemas import LotID
+from marshmallow import ValidationError
+from services.availability_checks import validate_lot_blockable
 
 class BlockLot(Resource):
 
@@ -13,13 +16,14 @@ class BlockLot(Resource):
         user_id = int(get_jwt_identity())
         data = request.get_json()
 
-        if not data:
-            return {"message": "Missing JSON body"}, 400
+        schema = LotID()
 
-        lot_id = data.get('lot_id')
+        try:
+            data = schema.load(request.get_json())
+        except ValidationError as err:
+            return {"errors": err.messages}, 422
 
-        if not lot_id or lot_id <= 0:
-            return {"message": "Invalid lot_id"}, 400
+        lot_id = data["lot_id"]
 
         try:
 
@@ -31,14 +35,9 @@ class BlockLot(Resource):
             if lot.user_id != user_id:
                 return {"message": "Unauthorized"}, 403
 
-            if lot.available == AvailableStatus.BLOCK:
-                return {"message": "Lot already blocked"}, 400
-
-            if lot.available == AvailableStatus.PENDING:
-                return {"message": "Lot blocking is already pending"}, 400
-
-            if lot.available == AvailableStatus.DELETE:
-                return {"message": "Lot already deleted"}, 400
+            error = validate_lot_blockable(lot)
+            if error:
+                return {"message": error[0]}, error[1]
 
             occupied_spot = db.session.query(ParkingSpot).join(
                 Floor, ParkingSpot.floor_id == Floor.id

@@ -3,28 +3,30 @@ from flask import request
 from sqlalchemy.orm import selectinload
 from rolecheck.role_required import role_required
 from models import ParkingLot, Floor, User as UserModel
-from schemas import Lot, User as UserSchema
+from schemas import Lot, User as UserSchema, LotID
 from models.user_type import UserType
 from extensions import redis_client
 import json
+from marshmallow import ValidationError
 
 class SearchParkingLot(Resource):
 
     @role_required(UserType.ADMIN)
-    def post(self):
+    def get(self):
 
+        ID = LotID()
         lot = Lot()
         user = UserSchema()
 
-        data = request.get_json()
-        lot_id = data.get("lot_id")
-
         try:
-            lot_id = int(lot_id)
-        except (TypeError, ValueError):
-            return {"message": "Invalid lot ID"}, 400
-        if lot_id <= 0:
-            return {"message": "Only positive lot IDs allowed"}, 400
+            check = ID.load(request.args)
+        except ValidationError as err:
+            return {
+                "message": "Validation failed",
+                "errors": err.messages
+            }, 400
+        
+        lot_id = check.get(lot_id)
         
         cache_key = f"parkinglot:{lot_id}"
 

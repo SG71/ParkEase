@@ -1,33 +1,33 @@
 from flask_restful import Resource
-from schemas import ActiveBooking, CompletedBooking, UserSchema
+from schemas import ActiveBooking, CompletedBooking, UserSchema, UserID
 from models import ParkingBooking, ParkingSpot, Floor, User, UserType, BookingStatus
 from sqlalchemy.orm import selectinload
 from flask import request
 from rolecheck.role_required import role_required
 from extensions import redis_client
 import json
+from marshmallow import ValidationError
 
 class SearchUser(Resource):
 
     @role_required(UserType.ADMIN)
-    def post(self):
+    def get(self):
 
         schema1 = ActiveBooking(many = True)
         schema2 = CompletedBooking(many = True)
         schema3 = UserSchema()
-        
-        data = request.get_json()
-
-        user_id = data.get("user_id")
+        ID = UserID
 
         try:
-            user_id = int(user_id)
-        except (TypeError, ValueError):
-            return {"message": "Invalid IDs"}, 400
+            check = ID.load(request.args)
+        except ValidationError as err:
+            return {
+                "message": "Validation failed",
+                "errors": err.messages
+            }, 400
         
-        if user_id <= 0:
-            return {"message": "Only positive IDs"}, 400
-        
+        user_id = check.get(user_id)
+
         cache_key = f"user:{user_id}"
 
         try:

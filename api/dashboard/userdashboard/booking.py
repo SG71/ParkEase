@@ -4,8 +4,6 @@ from flask_jwt_extended import get_jwt_identity
 from sqlalchemy import select, func
 from sqlalchemy.exc import SQLAlchemyError, IntegrityError
 from geoalchemy2.elements import WKTElement
-from zoneinfo import ZoneInfo
-from datetime import datetime
 from models import db, ParkingLot, User, Floor, ParkingSpot, ParkingBooking, UserType, BookingStatus, AvailableStatus
 from rolecheck.role_required import role_required
 from currency import currency
@@ -13,6 +11,8 @@ from forex_python.converter import CurrencyRates, RatesNotAvailableError
 from extensions import redis_client
 import json
 from background_tasks import send_email_task
+from marshmallow import ValidationError
+from schemas import BookingSearchSchema, BookingCreateSchema
 
 # redis_client.setex(name, time, value): Sets a key in Redis with a value and an expiration time (TTL) in one step
 # Parameters:
@@ -59,15 +59,14 @@ class Booking(Resource):
     def get(self):
 
         user_id = int(get_jwt_identity())
-        data = request.get_json() or {}
+        schema = BookingSearchSchema()
 
         try:
-            radius_km = float(data.get("radius_km", 5))
-            if radius_km <= 0 or radius_km > 50:
-                return {"message": "radius_km must be >0 and <=50"}, 400
-        except:
-            return {"message": "radius_km must be a number"}, 400
+            data = schema.load(request.get_json() or {})
+        except ValidationError as err:
+            return {"errors": err.messages}, 422
 
+        radius_km = data["radius_km"]
         radius_m = radius_km * 1000
 
         # Query the database to fetch the user's geographic coordinates (latitude and longitude)
@@ -206,48 +205,21 @@ class Booking(Resource):
     def post(self):
 
         user_id = int(get_jwt_identity())
-        data = request.get_json() or {}
+        schema = BookingCreateSchema()
 
         try:
-            lot_id = int(data.get('lot_id'))
-            floor_id = int(data.get('floor_id'))
-            spot_id = int(data.get('spot_id'))
-        except:
-            return {"message": "Invalid IDs"}, 400
+            data = schema.load(request.get_json())
+        except ValidationError as err:
+            return {"errors": err.messages}, 422
+
+        lot_id = data["lot_id"]
+        floor_id = data["floor_id"]
+        spot_id = data["spot_id"]
 
         active_key = f"user:{user_id}:active_booking"
 
         if redis_client.get(active_key):
             return {"message": "User already has an active booking"}, 400
-
-        timezone = data.get("timezone", "UTC")
-        try:
-            _ = ZoneInfo(timezone)
-        except:
-            timezone = "UTC"
-        
-        # isoformat is a method in Python used with date and datetime objects to convert them into a string representation in the ISO 8601 standard.
-        #ISO 8601 format is the international standard for date and time representation:
-        # Date: YYYY-MM-DD
-        # Date + Time: YYYY-MM-DDTHH:MM:SS
-        # With timezone: YYYY-MM-DDTHH:MM:SS+00:00
-
-        parking_timestamp = None
-        if data.get("parking_timestamp"):
-            try:
-                parking_timestamp = datetime.fromisoformat(data.get("parking_timestamp"))
-            except:
-                return {"message": "Invalid parking_timestamp format"}, 400
-
-        leaving_timestamp = None
-        if data.get("leaving_timestamp"):
-            try:
-                leaving_timestamp = datetime.fromisoformat(data.get("leaving_timestamp"))
-            except:
-                return {"message": "Invalid leaving_timestamp format"}, 400
-
-        if parking_timestamp and leaving_timestamp and leaving_timestamp <= parking_timestamp:
-            return {"message": "leaving_timestamp must be after parking_timestamp"}, 400
 
         try:
             with db.session.begin():
@@ -309,11 +281,11 @@ class Booking(Resource):
                     spot_id=spot.id,
                     user_id=user.id,
                     cost_per_unit=cost_per_unit,
-                    parking_timezone=timezone,
+                    parking_timezone=data["timezone"],
                     currency=final_currency,
                     exchange_rate=exchange_rate,
-                    parking_timestamp=parking_timestamp,
-                    leaving_timestamp=leaving_timestamp
+                    parking_timestamp=data["parking_timestamp"],
+                    leaving_timestamp=data["leaving_timestamp"]
                 )
 
                 db.session.add(reservation)

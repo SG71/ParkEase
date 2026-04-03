@@ -53,6 +53,7 @@ class UpdatePrice(Resource):
         except Exception as e:
 
             db.session.rollback()
-            return {"message": "Error occurred"}, 500
+            return {"message": "Error occurred",
+                    "error" : e}, 500
 
         return {"message": "Price updated successfully"}, 200
