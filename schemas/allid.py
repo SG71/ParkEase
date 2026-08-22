@@ -6,16 +6,16 @@ class AllID(Schema):
     spot_id = fields.Int(required=True)
 
     @validates("lot_id")
-    def validate_lot(self, value):
+    def validate_lot(self, value, **kwargs):
         if value <= 0:
             raise ValidationError("Invalid lot_id")
 
     @validates("floor_id")
-    def validate_floor(self, value):
+    def validate_floor(self, value, **kwargs):
         if value < -10 or value > 50:
             raise ValidationError("Invalid floor_id")
 
     @validates("spot_id")
-    def validate_spot(self, value):
+    def validate_spot(self, value, **kwargs):
         if value <= 0:
             raise ValidationError("Invalid spot_id")

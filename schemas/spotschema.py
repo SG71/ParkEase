@@ -6,12 +6,12 @@ class AddSpotsSchema(Schema):
     floor = fields.List(fields.Nested(FloorSpotSchema), required=True)
 
     @validates("lot_id")
-    def validate_lot_id(self, value):
+    def validate_lot_id(self, value, **kwargs):
         if value <= 0:
             raise ValidationError("Only positive lot IDs allowed")
 
     @validates("floor")
-    def validate_floor_list(self, value):
+    def validate_floor_list(self, value, **kwargs):
         if not value:
             raise ValidationError("Floor data is required")
 

@@ -9,6 +9,9 @@ import json
 
 class UserDashboard(Resource):
 
+    def options(self):
+        return {}, 200
+     
     @role_required(UserType.PARKING_USER)
     def get(self):
 

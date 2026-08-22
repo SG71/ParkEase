@@ -1,13 +1,13 @@
 from flask_restful import Resource
 from models import User, UserType
-from schemas import UserSchema
+from schemas import User as UserOutput
 from rolecheck.role_required import role_required
 from extensions import redis_client
 import json
 
 class AllUsers(Resource):
 
-    schema = UserSchema(many=True)
+    schema = UserOutput(many=True)
 
     @role_required(UserType.ADMIN)
     def get(self):

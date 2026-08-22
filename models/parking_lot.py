@@ -1,9 +1,12 @@
-from models.model import db
+from extensions import db
 from geoalchemy2 import Geography
 from sqlalchemy import Index
 from models.available_status import AvailableStatus
 from sqlalchemy import Enum
 from sqlalchemy import Numeric
+
+def enum_values(enum_cls):
+    return [e.value for e in enum_cls]
 
 class ParkingLot(db.Model):
     __tablename__ = 'parking_lot'
@@ -18,7 +21,15 @@ class ParkingLot(db.Model):
     floors = db.relationship('Floor', backref='parking_lot', cascade="all, delete", lazy=True)
     location_coordinates = db.Column(Geography(geometry_type='POINT', srid=4326), nullable=True)
     user_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False, index=True)
-    available = db.Column(Enum(AvailableStatus, name="lot_available"), nullable=False, default=AvailableStatus.ACTIVE)
+    available = db.Column(
+        Enum(
+            AvailableStatus,
+            name="lot_available",
+            values_callable=enum_values
+        ),
+        nullable=False,
+        default=AvailableStatus.ACTIVE
+    )
 
     __table_args__ = (
         Index('idx_lot_location', 'location_coordinates', postgresql_using='gist'),

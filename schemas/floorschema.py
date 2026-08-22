@@ -14,7 +14,7 @@ class FloorSchema(Schema):
     available = fields.Str(load_default="ACTIVE")
 
     @validates("floor_number")
-    def validate_floor_id(self, value):
+    def validate_floor_id(self, value, **kwargs):
         if value < -10:
             raise ValidationError("Too many basement levels")
 
@@ -22,7 +22,7 @@ class FloorSchema(Schema):
             raise ValidationError("Too many floors")
 
     @validates("total_number_of_spots")
-    def validate_total_spots(self, value):
+    def validate_total_spots(self, value, **kwargs):
         if value <= 0:
             raise ValidationError("Total spots must be greater than 0")
 
@@ -30,7 +30,7 @@ class FloorSchema(Schema):
             raise ValidationError("Too many spots for a single floor")
 
     @validates("available")
-    def validate_available(self, value):
+    def validate_available(self, value, **kwargs):
         if value not in [e.value for e in AvailableStatus]:
             raise ValidationError(
                 f"Invalid availability. Must be {[e.value for e in AvailableStatus]}"

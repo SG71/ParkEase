@@ -4,7 +4,7 @@ from flask_cors import CORS
 from flask_migrate import Migrate
 from dotenv import load_dotenv
 from extensions import db, jwt, init_celery, init_redis, mail
-from extensions import redis_client
+import extensions 
 from api import init_api
 from config import Config
 from commands import create_admin
@@ -26,7 +26,10 @@ mail.init_app(app)
 init_redis(app)
 init_celery(app)
 
-CORS(app)
+CORS(app,
+     origins=["http://localhost:5173"],
+     allow_headers=["Content-Type", "Authorization"],
+     supports_credentials=True)
 
 init_api(app)
 
@@ -35,12 +38,16 @@ app.cli.add_command(create_admin)
 if __name__ == "__main__":
     app.run(
         debug=app.config.get("DEBUG", True),
-        port=app.config.get("PORT", 8000)
+        port=app.config.get("PORT", 5000)
     )
 
 
 @jwt.token_in_blocklist_loader
 def check_if_token_revoked(jwt_header, jwt_payload):
     jti = jwt_payload["jti"]
-    token = redis_client.get(f"blacklist:{jti}")
+
+    if extensions.redis_client is None:
+        return False
+
+    token = extensions.redis_client.get(f"blacklist:{jti}")
     return token is not None

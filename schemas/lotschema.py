@@ -1,9 +1,25 @@
-from marshmallow import Schema, fields, validates, ValidationError, post_load, validates_schema
+from marshmallow import (
+    Schema,
+    fields,
+    validates,
+    ValidationError,
+    post_load,
+    validates_schema,
+)
 from geoalchemy2.elements import WKTElement
-from models import ParkingLot, Floor, ParkingSpot, AvailableStatus, db, BookingStatus
-import pycountry, re
+from models import (
+    ParkingLot,
+    Floor,
+    ParkingSpot,
+    AvailableStatus,
+    db,
+    BookingStatus,
+)
+import pycountry
+import re
 from filehandling import postal_patterns
 from schemas.floorschema import FloorSchema
+
 
 class LotSchema(Schema):
     id = fields.Int(dump_only=True)
@@ -25,29 +41,29 @@ class LotSchema(Schema):
     longitude = fields.Float(required=True)
 
     @validates("price")
-    def validate_price(self, value):
+    def validate_price(self, value, **kwargs):
         if value < 0:
             raise ValidationError("Price cannot be negative")
 
     @validates("country")
-    def validate_country(self, value):
+    def validate_country(self, value, **kwargs):
         try:
             pycountry.countries.search_fuzzy(value)
-        except:
+        except Exception:
             raise ValidationError("Invalid country")
 
     @validates("state")
-    def validate_state(self, value):
+    def validate_state(self, value, **kwargs):
         if not re.match(r"^[a-zA-Z\s\-']+$", value):
             raise ValidationError("Invalid state")
 
     @validates("city")
-    def validate_city(self, value):
+    def validate_city(self, value, **kwargs):
         if not re.match(r"^[a-zA-Z\s\-']+$", value):
             raise ValidationError("Invalid city")
 
     @validates("pincode")
-    def validate_pincode(self, value):
+    def validate_pincode(self, value, **kwargs):
         country = self.context.get("country")
 
         if not country:
@@ -60,7 +76,7 @@ class LotSchema(Schema):
             raise ValidationError("Invalid postal code")
 
     @validates("available")
-    def validate_available(self, value):
+    def validate_available(self, value, **kwargs):
         if value.upper() not in [e.value for e in AvailableStatus]:
             raise ValidationError("Invalid availability")
 
@@ -84,11 +100,13 @@ class LotSchema(Schema):
             raise ValidationError({"floors": "At least one floor required"})
 
         seen = set()
+
         for f in floors:
             fid = f.get("floor_id")
 
             if fid in seen:
                 raise ValidationError({"floors": [f"Duplicate floor_id: {fid}"]})
+
             seen.add(fid)
 
             if f.get("total_spots", 0) <= 0:
@@ -101,16 +119,17 @@ class LotSchema(Schema):
         floors_data = data.pop("floors")
 
         data["available"] = AvailableStatus(data["available"].upper())
-        country_ = pycountry.countries.search_fuzzy(data['country'])[0]
-        data['country'] = country_.alpha_2
-        data['state'] = data['state'].lower()
-        data['city'] = data['city'].lower()
+
+        country_ = pycountry.countries.search_fuzzy(data["country"])[0]
+        data["country"] = country_.alpha_2
+        data["state"] = data["state"].lower()
+        data["city"] = data["city"].lower()
 
         point = WKTElement(f"POINT({lng} {lat})", srid=4326)
 
         lot = ParkingLot(
             **data,
-            location_coordinates=point
+            location_coordinates=point,
         )
 
         all_spots = []
@@ -130,7 +149,7 @@ class LotSchema(Schema):
                     spot_id=i,
                     floor=floor,
                     status=BookingStatus.SPOT_AVAILABLE,
-                    available=AvailableStatus.ACTIVE
+                    available=AvailableStatus.ACTIVE,
                 )
                 all_spots.append(spot)
 

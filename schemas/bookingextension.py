@@ -9,21 +9,21 @@ class ExtendBookingSchema(Schema):
     new_leaving_timestamp = fields.DateTime(required=True)
 
     @validates("lot_id")
-    def validate_lot(self, value):
+    def validate_lot(self, value, **kwargs):
         if value <= 0:
             raise ValidationError("Invalid lot_id")
 
     @validates("floor_id")
-    def validate_floor(self, value):
+    def validate_floor(self, value, **kwargs):
         if value < -10 or value > 50:
             raise ValidationError("Invalid floor_id")
 
     @validates("spot_id")
-    def validate_spot(self, value):
+    def validate_spot(self, value, **kwargs):
         if value <= 0:
             raise ValidationError("Invalid spot_id")
 
     @validates("new_leaving_timestamp")
-    def validate_time(self, value):
+    def validate_time(self, value, **kwargs):
         if value <= datetime.now(value.tzinfo):
             raise ValidationError("New leaving time must be in future")

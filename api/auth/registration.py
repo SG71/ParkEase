@@ -15,7 +15,7 @@ geolocator = Nominatim(user_agent="parking_app")
 class Registration(Resource):
     def post(self):
         data = request.get_json()
-        schema = UserSchema(context={"country": data.get("country")})
+        schema = UserSchema()
 
         try:
             user = schema.load(data)
@@ -59,9 +59,10 @@ class Registration(Resource):
             db.session.rollback()
             return {"message": "Duplicate email or phone"}, 409
 
-        except Exception:
-            db.session.rollback()
-            return {"message": "Something went wrong"}, 500
+        except Exception as e:
+            import traceback
+            traceback.print_exc()
+            return {"message": str(e)}, 500
 
         return {
             "message": "Registration successful",

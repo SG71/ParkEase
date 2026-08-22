@@ -17,12 +17,12 @@ class Config:
     JWT_REFRESH_TOKEN_EXPIRES = timedelta(seconds=int(os.getenv("JWT_REFRESH_TOKEN_EXPIRES", 604800)))
 
     CACHE_TYPE = "RedisCache"
-    CACHE_REDIS_HOST = "localhost"
+    CACHE_REDIS_HOST = "172.24.162.192"
     CACHE_REDIS_PORT = 6379
     CACHE_REDIS_DB = 0
 
-    CELERY_BROKER_URL = "redis://localhost:6379/1"
-    CELERY_RESULT_BACKEND = "redis://localhost:6379/1"
+    CELERY_BROKER_URL = "redis://172.24.162.192:6379/0"
+    CELERY_RESULT_BACKEND = "redis://172.24.162.192:6379/0"
 
     MAIL_SERVER = os.getenv("MAIL_SERVER")
     MAIL_PORT = int(os.getenv("MAIL_PORT", 587))

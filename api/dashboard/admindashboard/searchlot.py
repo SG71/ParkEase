@@ -26,7 +26,7 @@ class SearchParkingLot(Resource):
                 "errors": err.messages
             }, 400
         
-        lot_id = check.get(lot_id)
+        lot_id = check.get("lot_id")
         
         cache_key = f"parkinglot:{lot_id}"
 

@@ -1,9 +1,12 @@
-from models.model import db
+from extensions import db
 from sqlalchemy.sql import func
 from models.booking_status import BookingStatus
 from sqlalchemy import Enum
 from zoneinfo import ZoneInfo
 from currency import currency
+
+def enum_values(enum_cls):
+    return [e.value for e in enum_cls]
 
 class ParkingBooking(db.Model):
     __tablename__ = 'parking_booking'
@@ -14,7 +17,15 @@ class ParkingBooking(db.Model):
     parking_timezone = db.Column(db.String(64), nullable=False, default="UTC")
     leaving_timestamp = db.Column(db.DateTime(timezone=True), nullable=True)
     cost_per_unit = db.Column(db.Numeric(10,2), nullable=False)
-    status = db.Column(Enum(BookingStatus, name="booking_status_enum"), nullable=False, default=BookingStatus.BOOKING_ACTIVE)
+    status = db.Column(
+        Enum(
+            BookingStatus,
+            name="booking_status_enum",
+            values_callable=enum_values
+        ),
+        nullable=False,
+        default=BookingStatus.BOOKING_ACTIVE
+    )
     currency = db.Column(db.String(3), nullable=False) 
     exchange_rate = db.Column(db.Numeric(10, 4), nullable=False)  
     spot = db.relationship('ParkingSpot')

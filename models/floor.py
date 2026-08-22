@@ -1,6 +1,9 @@
-from models.model import db
+from extensions import db
 from models.available_status import AvailableStatus
 from sqlalchemy import Enum
+
+def enum_values(enum_cls):
+    return [e.value for e in enum_cls]
 
 class Floor(db.Model):
     __tablename__ = 'floor'
@@ -10,7 +13,15 @@ class Floor(db.Model):
     floor_id = db.Column(db.Integer, nullable=False)  
 
     spots = db.relationship('ParkingSpot', backref='floor', cascade="all, delete-orphan", lazy=True)
-    available = db.Column(Enum(AvailableStatus, name="floor_available"), nullable=False, default=AvailableStatus.ACTIVE)
+    available = db.Column(
+        Enum(
+            AvailableStatus,
+            name="floor_available",
+            values_callable=enum_values
+        ),
+        nullable=False,
+        default=AvailableStatus.ACTIVE
+    )
 
     __table_args__ = (
         db.UniqueConstraint('parking_lot_id', 'floor_id', name='unique_floor_per_lot'),

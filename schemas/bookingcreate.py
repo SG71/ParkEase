@@ -12,22 +12,22 @@ class BookingCreateSchema(Schema):
     leaving_timestamp = fields.DateTime(required=False)
 
     @validates("lot_id")
-    def validate_lot_id(self, value):
+    def validate_lot_id(self, value, **kwargs):
         if value <= 0:
             raise ValidationError("Invalid lot_id")
 
     @validates("floor_id")
-    def validate_floor_id(self, value):
+    def validate_floor_id(self, value, **kwargs):
         if value < -10 or value > 50:
             raise ValidationError("Invalid floor_id")
 
     @validates("spot_id")
-    def validate_spot_id(self, value):
+    def validate_spot_id(self, value, **kwargs):
         if value <= 0:
             raise ValidationError("Invalid spot_id")
 
     @validates("timezone")
-    def validate_timezone(self, value):
+    def validate_timezone(self, value, **kwargs):
         try:
             ZoneInfo(value)
         except Exception:

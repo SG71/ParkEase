@@ -16,7 +16,7 @@ class SearchUser(Resource):
         schema1 = ActiveBooking(many = True)
         schema2 = CompletedBooking(many = True)
         schema3 = UserSchema()
-        ID = UserID
+        ID = UserID()
 
         try:
             check = ID.load(request.args)
@@ -26,7 +26,7 @@ class SearchUser(Resource):
                 "errors": err.messages
             }, 400
         
-        user_id = check.get(user_id)
+        user_id = check.get("user_id")
 
         cache_key = f"user:{user_id}"
 
