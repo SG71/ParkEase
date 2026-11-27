@@ -167,8 +167,9 @@
 
 <script setup>
 import { ref, reactive, computed } from 'vue'
+import { API_BASE_URL } from '@/services/api'
 
-const API_URL = 'http://localhost:5000/auth/registration'
+const API_URL = `${API_BASE_URL}/auth/registration`
 
 // ── Country list (name + ISO flag emoji) ──
 const COUNTRIES = [
@@ -499,7 +500,7 @@ const perks = [
 @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,400&family=Syne:wght@300;400;500;600&display=swap');
  
 /* ── Tokens ── */
-:root {
+.register-page {
   --bg: #f7f4ef;
   --surface: #ffffff;
   --dark: #111118;

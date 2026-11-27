@@ -20,7 +20,7 @@ class ParkingBooking(db.Model):
     status = db.Column(
         Enum(
             BookingStatus,
-            name="booking_status_enum",
+            name="booking_status",
             values_callable=enum_values
         ),
         nullable=False,

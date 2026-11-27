@@ -74,22 +74,22 @@
 
         <div class="record-body">
           <div class="record-top">
-            <div class="record-lot">{{ r.spot?.floor?.parking_lot?.location_name ?? r.spot?.floor?.parking_lot?.name ?? '—' }}</div>
+            <div class="record-lot">{{ r.lot_name ?? '—' }}</div>
             <span class="record-id mono">#{{ r.id }}</span>
           </div>
-          <div class="record-address">{{ r.spot?.floor?.parking_lot?.full_address ?? '—' }}</div>
+          <div class="record-address">{{ r.lot_address ?? '—' }}</div>
 
           <div class="record-meta-row">
             <span class="meta-chip">
               <svg viewBox="0 0 16 16" fill="currentColor" width="10" height="10"><path d="M6 2a1 1 0 000 2h4a1 1 0 000-2H6zm-2 4a1 1 0 000 2h8a1 1 0 000-2H4zm-1 4a1 1 0 000 2h10a1 1 0 000-2H3z"/></svg>
-              Spot {{ r.spot?.full_spot_id ?? r.spot?.spot_number ?? '—' }}
+              Spot {{ r.full_spot_id ?? '—' }}
             </span>
             <span class="meta-chip">
               <svg viewBox="0 0 16 16" fill="currentColor" width="10" height="10"><path fill-rule="evenodd" d="M8 1a7 7 0 100 14A7 7 0 008 1zm.75 4.25a.75.75 0 00-1.5 0v3.5a.75.75 0 001.5 0v-3.5z" clip-rule="evenodd"/></svg>
               {{ formatDuration(r.parking_timestamp, r.leaving_timestamp) }}
             </span>
             <span class="meta-chip cost">
-              {{ r.cost_per_unit }} {{ r.currency }}
+              {{ r.total_cost }} {{ r.currency }}
             </span>
           </div>
 
@@ -130,7 +130,9 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 
-const API_BASE = 'http://localhost:5000/user'
+import { API_BASE_URL } from '@/services/api'
+
+const API_BASE = `${API_BASE_URL}/user`
 
 const loading  = ref(false)
 const error    = ref('')
@@ -157,14 +159,16 @@ function formatDuration(start, end) {
 }
 
 const totalSpend = computed(() => {
-  const sum = records.value.reduce((acc, r) => acc + (r.cost_per_unit ?? 0), 0)
+  const sum = records.value.reduce((acc, r) => acc + Number(r.total_cost || 0), 0)
   return sum.toFixed(2)
 })
 
 const totalHours = computed(() => {
   let ms = 0
   records.value.forEach(r => {
-    if (r.parking_timestamp && r.leaving_timestamp) {
+    if (r.total_hour !== null && r.total_hour !== undefined) {
+      ms += Number(r.total_hour) * 3600000
+    } else if (r.parking_timestamp && r.leaving_timestamp) {
       ms += new Date(r.leaving_timestamp) - new Date(r.parking_timestamp)
     }
   })
@@ -175,8 +179,8 @@ const sortedRecords = computed(() => {
   let list = [...records.value]
   const q = search.value.toLowerCase()
   if (q) list = list.filter(r =>
-    r.spot?.floor?.parking_lot?.location_name?.toLowerCase().includes(q) ||
-    r.spot?.full_spot_id?.toLowerCase().includes(q) ||
+    r.lot_name?.toLowerCase().includes(q) ||
+    r.full_spot_id?.toLowerCase().includes(q) ||
     String(r.id).includes(q)
   )
   if (sortMode.value === 'newest')    list.sort((a,b) => new Date(b.parking_timestamp) - new Date(a.parking_timestamp))
@@ -203,7 +207,7 @@ onMounted(fetchHistory)
 
 <style scoped>
 @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Outfit:wght@300;400;500;600&display=swap');
-:root{--surface:#ffffff;--bg:#f4f5f7;--text:#111827;--muted:#6b7280;--border:#e5e7eb;--accent:#c8873a;--danger-col:#dc2626;--font-body:'Outfit','Segoe UI',sans-serif;--font-mono:'JetBrains Mono',monospace;--radius:12px;--radius-sm:6px;}
+.booking-history{--surface:#ffffff;--bg:#f4f5f7;--text:#111827;--muted:#6b7280;--border:#e5e7eb;--accent:#c8873a;--danger-col:#dc2626;--font-body:'Outfit','Segoe UI',sans-serif;--font-mono:'JetBrains Mono',monospace;--radius:12px;--radius-sm:6px;}
 *{box-sizing:border-box;margin:0;padding:0;}
 .booking-history{display:flex;flex-direction:column;gap:18px;font-family:var(--font-body);}
 

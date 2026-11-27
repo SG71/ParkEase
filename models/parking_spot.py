@@ -9,12 +9,16 @@ def enum_values(enum_cls):
 class ParkingSpot(db.Model):
     __tablename__ = 'parking_spot'
     id = db.Column(db.Integer, primary_key=True, autoincrement=True)
-    floor_id = db.Column(db.Integer, db.ForeignKey('floor.id'), nullable=False)
+    floor_id = db.Column(
+        db.Integer,
+        db.ForeignKey('floor.id', ondelete='CASCADE'),
+        nullable=False
+    )
     spot_id = db.Column(db.Integer, nullable=False)
     status = db.Column(
         Enum(
             BookingStatus,
-            name="spot_booking_status",
+            name="booking_status",
             values_callable=enum_values
         ),
         nullable=False,
@@ -24,7 +28,7 @@ class ParkingSpot(db.Model):
     available = db.Column(
         Enum(
             AvailableStatus,
-            name="spot_available",
+            name="available_status",
             values_callable=enum_values
         ),
         nullable=False,

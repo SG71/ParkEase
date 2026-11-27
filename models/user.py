@@ -27,7 +27,7 @@ class User(db.Model):
     user_type = db.Column(
         Enum(
             UserType,
-            name="user_type_enum",
+            name="user_type",
             values_callable=enum_values
         ),
         nullable=False
@@ -35,8 +35,7 @@ class User(db.Model):
     parking_lots = db.relationship("ParkingLot", backref="owner", lazy=True, cascade="all, delete")
 
     __table_args__ = (
-        db.UniqueConstraint('email', 'phone_no', name='unique_user'),
-        Index('idx_user_location', 'current_location', postgresql_using='gist')
+        Index('idx_user_location', 'current_location', postgresql_using='gist'),
     )
 
 

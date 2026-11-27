@@ -1,30 +1,6 @@
 <template>
   <div class="user-dashboard">
 
-    <nav class="navbar">
-      <div class="nav-left">
-        <h2 class="nav-logo">Dashboard</h2>
-
-        <div class="nav-links">
-          <button class="nav-link" @click="$emit('go-home')">
-            Home
-          </button>
-
-          <button class="nav-link" @click="$emit('go-book')">
-            Booking Page
-          </button>
-
-          <button class="nav-link" @click="$emit('go-records')">
-            Released Records
-          </button>
-        </div>
-      </div>
-
-      <button class="logout-btn" @click="logout">
-        Logout
-      </button>
-    </nav>
-
     <div class="dash-header">
       <div>
         <p class="dash-sub">Your active parking bookings</p>
@@ -79,14 +55,12 @@
 
         <div class="lot-name">
           {{
-            b.spot?.floor?.parking_lot?.location_name ??
-            b.spot?.floor?.parking_lot?.name ??
-            '—'
+            b.lot_name ?? '—'
           }}
         </div>
 
         <div class="lot-address">
-          {{ b.spot?.floor?.parking_lot?.full_address ?? '—' }}
+          {{ b.lot_address ?? '—' }}
         </div>
 
         <div class="info-grid">
@@ -94,14 +68,14 @@
           <div class="info-item">
             <span class="info-label">Spot</span>
             <span class="info-val mono">
-              {{ b.spot?.full_spot_id ?? b.spot?.spot_number ?? '—' }}
+              {{ b.full_spot_id ?? '—' }}
             </span>
           </div>
 
           <div class="info-item">
             <span class="info-label">Floor</span>
             <span class="info-val mono">
-              {{ b.spot?.floor?.floor_number ?? '—' }}
+              {{ b.floor_number ?? '—' }}
             </span>
           </div>
 
@@ -192,9 +166,9 @@
 
       <p>No active bookings right now.</p>
 
-      <button class="btn-primary" @click="$emit('go-book')">
+      <router-link class="btn-primary" to="/booking">
         Find Parking
-      </button>
+      </router-link>
     </div>
 
     <div
@@ -368,14 +342,9 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 
-const API_BASE = 'http://localhost:5000/user'
+import { API_BASE_URL } from '@/services/api'
 
-const emit = defineEmits([
-  'go-book',
-  'go-home',
-  'go-records',
-  'logout'
-])
+const API_BASE = `${API_BASE_URL}/user`
 
 const loading   = ref(false)
 const error     = ref('')
@@ -396,11 +365,6 @@ const releaseTarget  = ref(null)
 const releaseLoading = ref(false)
 const releaseError   = ref('')
 const releaseResult  = ref(null)
-
-function logout() {
-  localStorage.removeItem('access_token')
-  emit('logout')
-}
 
 function authHeaders() {
   return {
@@ -516,14 +480,9 @@ async function submitExtend() {
         headers: authHeaders(),
 
         body: JSON.stringify({
-          lot_id:
-            b.spot?.floor?.parking_lot?.id,
-
-          floor_id:
-            b.spot?.floor?.floor_id,
-
-          spot_id:
-            b.spot?.spot_id,
+          lot_id: b.lot_id,
+          floor_id: b.floor_id,
+          spot_id: b.spot_id,
 
           new_leaving_timestamp:
             new Date(
@@ -582,14 +541,9 @@ async function submitRelease() {
         headers: authHeaders(),
 
         body: JSON.stringify({
-          lot_id:
-            b.spot?.floor?.parking_lot?.id,
-
-          floor_id:
-            b.spot?.floor?.floor_id,
-
-          spot_id:
-            b.spot?.spot_id,
+          lot_id: b.lot_id,
+          floor_id: b.floor_id,
+          spot_id: b.spot_id,
         }),
       }
     )
@@ -623,7 +577,7 @@ onMounted(fetchDashboard)
 <style scoped>
 @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Outfit:wght@300;400;500;600&display=swap');
 
-:root{
+.user-dashboard{
   --surface:#ffffff;
   --bg:#f4f5f7;
   --text:#111827;

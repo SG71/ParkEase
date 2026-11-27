@@ -14,6 +14,16 @@ from background_tasks import send_email_task
 from marshmallow import ValidationError
 from schemas import BookingSearchSchema, BookingCreateSchema
 
+
+def empty_search_results(radius_km):
+    return {
+        "radius_km": radius_km,
+        "total_results": 0,
+        "parking_lots": [],
+        "conversion": False
+    }
+
+
 # redis_client.setex(name, time, value): Sets a key in Redis with a value and an expiration time (TTL) in one step
 # Parameters:
 #     name  → the key to store 
@@ -62,7 +72,7 @@ class Booking(Resource):
         schema = BookingSearchSchema()
 
         try:
-            data = schema.load(request.get_json() or {})
+            data = schema.load(request.args)
         except ValidationError as err:
             return {"errors": err.messages}, 422
 
@@ -80,7 +90,7 @@ class Booking(Resource):
             func.ST_X(User.current_location)
         ).filter(User.id == user_id).first()
 
-        if not user_coords or not all(user_coords):
+        if not user_coords or any(value is None for value in user_coords):
             return {"message": "User location not set"}, 400
 
         user_lat, user_lng = user_coords
@@ -130,7 +140,7 @@ class Booking(Resource):
         ).all()
 
         if not lots_with_distance:
-            return {"message": "No parking found in this range"}, 404
+            return empty_search_results(radius_km), 200
 
         user = User.query.get(user_id)
         results = []
@@ -161,8 +171,8 @@ class Booking(Resource):
             final_currency = lot_currency
             conversion_applied = False
 
-            if user.country_code != lot.country:
-                user_currency = currency.get(user.country_code)
+            if user.country != lot.country:
+                user_currency = currency.get(user.country)
                 if user_currency:
                     exchange_rate = get_exchange_rate(lot_currency, user_currency)
                     converted_price *= exchange_rate
@@ -186,7 +196,7 @@ class Booking(Resource):
             })
 
         if not results:
-            return {"message": "No available spots in this range"}, 404
+            return empty_search_results(radius_km), 200
 
         results.sort(key=lambda x: (x["converted_price"], x["distance_km"]))
 
@@ -270,8 +280,8 @@ class Booking(Resource):
                 cost_per_unit = float(lot.price)
                 exchange_rate = 1.0
 
-                if user.country_code != lot.country:
-                    user_currency = currency.get(user.country_code)
+                if user.country != lot.country:
+                    user_currency = currency.get(user.country)
                     if user_currency:
                         exchange_rate = get_exchange_rate(lot_currency, user_currency)
                         cost_per_unit *= exchange_rate

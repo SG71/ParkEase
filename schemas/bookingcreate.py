@@ -18,7 +18,7 @@ class BookingCreateSchema(Schema):
 
     @validates("floor_id")
     def validate_floor_id(self, value, **kwargs):
-        if value < -10 or value > 50:
+        if value <= 0:
             raise ValidationError("Invalid floor_id")
 
     @validates("spot_id")

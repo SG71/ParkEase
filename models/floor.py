@@ -9,14 +9,18 @@ class Floor(db.Model):
     __tablename__ = 'floor'
 
     id = db.Column(db.Integer, primary_key=True, autoincrement=True)
-    parking_lot_id = db.Column(db.Integer, db.ForeignKey('parking_lot.id'), nullable=False)
+    parking_lot_id = db.Column(
+        db.Integer,
+        db.ForeignKey('parking_lot.id', ondelete='CASCADE'),
+        nullable=False
+    )
     floor_id = db.Column(db.Integer, nullable=False)  
 
     spots = db.relationship('ParkingSpot', backref='floor', cascade="all, delete-orphan", lazy=True)
     available = db.Column(
         Enum(
             AvailableStatus,
-            name="floor_available",
+            name="available_status",
             values_callable=enum_values
         ),
         nullable=False,

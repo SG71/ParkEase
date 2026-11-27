@@ -1,5 +1,5 @@
 from flask_restful import Resource
-from schemas import ActiveBooking, CompletedBooking, UserSchema, UserID
+from schemas import ActiveBooking, CompletedBooking, User as UserOutput, UserID
 from models import ParkingBooking, ParkingSpot, Floor, User, UserType, BookingStatus
 from sqlalchemy.orm import selectinload
 from flask import request
@@ -15,7 +15,7 @@ class SearchUser(Resource):
 
         schema1 = ActiveBooking(many = True)
         schema2 = CompletedBooking(many = True)
-        schema3 = UserSchema()
+        schema3 = UserOutput()
         ID = UserID()
 
         try:

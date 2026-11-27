@@ -85,17 +85,17 @@
             <div class="booking-id">#{{ b.id }}</div>
             <span class="booking-status active">Active</span>
           </div>
-          <div class="booking-lot">{{ b.spot?.floor?.parking_lot?.name ?? '—' }}</div>
+          <div class="booking-lot">{{ b.lot_name ?? '—' }}</div>
           <div class="booking-meta-row">
             <span class="booking-meta">
               <svg viewBox="0 0 16 16" fill="currentColor" width="11" height="11"><path fill-rule="evenodd" d="M8 1a7 7 0 100 14A7 7 0 008 1zm.75 4.25a.75.75 0 00-1.5 0v3.5a.75.75 0 001.5 0v-3.5z" clip-rule="evenodd"/></svg>
               Parked: {{ formatDate(b.parking_timestamp) }}
             </span>
-            <span class="booking-meta" v-if="b.spot?.spot_number">
-              Spot {{ b.spot.spot_number }}
+            <span class="booking-meta" v-if="b.full_spot_id">
+              Spot {{ b.full_spot_id }}
             </span>
-            <span class="booking-meta" v-if="b.amount_paid != null">
-              ₹{{ b.amount_paid }}
+            <span class="booking-meta" v-if="b.cost_per_unit != null">
+              {{ b.cost_per_unit }} {{ b.currency }}
             </span>
           </div>
         </div>
@@ -113,11 +113,11 @@
             <div class="booking-id">#{{ b.id }}</div>
             <span class="booking-status completed">Completed</span>
           </div>
-          <div class="booking-lot">{{ b.spot?.floor?.parking_lot?.name ?? '—' }}</div>
+          <div class="booking-lot">{{ b.lot_name ?? '—' }}</div>
           <div class="booking-meta-row">
             <span class="booking-meta">In: {{ formatDate(b.parking_timestamp) }}</span>
-            <span class="booking-meta" v-if="b.exit_timestamp">Out: {{ formatDate(b.exit_timestamp) }}</span>
-            <span class="booking-meta" v-if="b.amount_paid != null">₹{{ b.amount_paid }}</span>
+            <span class="booking-meta" v-if="b.leaving_timestamp">Out: {{ formatDate(b.leaving_timestamp) }}</span>
+            <span class="booking-meta" v-if="b.total_cost != null">{{ b.total_cost }} {{ b.currency }}</span>
           </div>
         </div>
       </div>
@@ -142,7 +142,9 @@
 <script setup>
 import { ref, computed } from 'vue'
 
-const API_BASE = 'http://localhost:5000/admin/searchuser'
+import { API_BASE_URL } from '@/services/api'
+
+const API_BASE = `${API_BASE_URL}/admin/searchuser`
 
 const userId  = ref('')
 const loading = ref(false)
@@ -214,7 +216,7 @@ async function search() {
 
 <style scoped>
 @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Outfit:wght@300;400;500;600&display=swap');
-:root {
+.search-user {
   --surface:#ffffff; --bg:#f4f5f7; --text:#111827; --muted:#6b7280;
   --border:#e5e7eb; --accent:#c8873a; --danger-col:#dc2626;
   --font-body:'Outfit','Segoe UI',sans-serif; --font-mono:'JetBrains Mono',monospace;

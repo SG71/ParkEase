@@ -84,6 +84,7 @@
 
 <script setup>
 import { ref, computed } from 'vue'
+import { useRouter } from 'vue-router'
 import SearchLot from './SearchLot.vue'
 import SearchUser from './SearchUser.vue'
 import AllLots from './AllLots.vue'
@@ -91,6 +92,7 @@ import AllUsers from './AllUsers.vue'
 
 const sidebarCollapsed = ref(false)
 const activePanel = ref('search-lot')
+const router = useRouter()
 
 const navItems = [
   {
@@ -125,14 +127,14 @@ function logout() {
   localStorage.removeItem('access_token')
   localStorage.removeItem('refresh_token')
   localStorage.removeItem('user')
-  window.location.href = '/admin/login'
+  router.replace('/adminlogin')
 }
 </script>
 
 <style scoped>
 @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Outfit:wght@300;400;500;600&display=swap');
 
-:root {
+.dashboard {
   --bg: #f4f5f7;
   --surface: #ffffff;
   --sidebar-bg: #111118;

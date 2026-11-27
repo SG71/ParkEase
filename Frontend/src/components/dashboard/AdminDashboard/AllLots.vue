@@ -66,13 +66,13 @@
         class="lot-card"
         v-for="lot in filteredLots"
         :key="lot.id"
-        :class="{ inactive: !lot.is_active }"
+        :class="{ inactive: lot.available !== 'ACTIVE' }"
       >
         <div class="lot-card-top">
           <div class="lot-card-id">#{{ lot.id }}</div>
-          <span class="status-dot" :class="lot.is_active ? 'active' : 'inactive'"></span>
+          <span class="status-dot" :class="lot.available === 'ACTIVE' ? 'active' : 'inactive'"></span>
         </div>
-        <div class="lot-card-name">{{ lot.name }}</div>
+        <div class="lot-card-name">{{ lot.location_name }}</div>
         <div class="lot-card-loc">
           <svg viewBox="0 0 16 16" fill="currentColor" width="11" height="11"><path fill-rule="evenodd" d="M8 1a5 5 0 00-5 5c0 3.5 5 9 5 9s5-5.5 5-9a5 5 0 00-5-5zm0 7a2 2 0 100-4 2 2 0 000 4z" clip-rule="evenodd"/></svg>
           {{ lot.city }}, {{ lot.state }}, {{ lot.country }}
@@ -110,8 +110,8 @@
           </div>
         </div>
 
-        <div class="lot-price" v-if="lot.price_per_hour != null">
-          ₹{{ lot.price_per_hour }} / hr
+        <div class="lot-price" v-if="lot.price != null">
+          {{ lot.price }} / hr
         </div>
       </div>
     </div>
@@ -138,7 +138,9 @@
 <script setup>
 import { ref, computed } from 'vue'
 
-const API_BASE = 'http://localhost:5000/admin/lotlist'
+import { API_BASE_URL } from '@/services/api'
+
+const API_BASE = `${API_BASE_URL}/admin/lotlist`
 
 const loading = ref(false)
 const error   = ref('')
@@ -149,9 +151,10 @@ const filters = ref({ country_code: '', state: '', city: '' })
 function clear() { lots.value = []; error.value = ''; search.value = ''; filters.value = { country_code: '', state: '', city: '' } }
 function initials(name = '') { return name.split(' ').slice(0,2).map(w => w[0]).join('').toUpperCase() }
 
-function totalSpots(lot)    { return (lot.floors ?? []).flatMap(f => f.spots ?? []).length }
-function freeSpots(lot)     { return (lot.floors ?? []).flatMap(f => f.spots ?? []).filter(s => !s.is_occupied).length }
-function occupiedSpots(lot) { return totalSpots(lot) - freeSpots(lot) }
+function allSpots(lot)      { return (lot.floors ?? []).flatMap(f => f.spots ?? []) }
+function totalSpots(lot)    { return allSpots(lot).length }
+function freeSpots(lot)     { return allSpots(lot).filter(s => s.status === 'SPOT_AVAILABLE' && s.available === 'ACTIVE').length }
+function occupiedSpots(lot) { return allSpots(lot).filter(s => s.status === 'SPOT_BOOKED').length }
 function occPct(lot) {
   const t = totalSpots(lot)
   return t ? Math.round((occupiedSpots(lot) / t) * 100) : 0
@@ -167,7 +170,8 @@ const filteredLots = computed(() => {
   const q = search.value.toLowerCase()
   if (!q) return lots.value
   return lots.value.filter(l =>
-    l.name?.toLowerCase().includes(q) ||
+    l.location_name?.toLowerCase().includes(q) ||
+    l.address?.toLowerCase().includes(q) ||
     l.city?.toLowerCase().includes(q) ||
     String(l.id).includes(q)
   )
@@ -183,7 +187,7 @@ async function load() {
     if (filters.value.state) params.append('state', filters.value.state)
     if (filters.value.city)  params.append('city',  filters.value.city)
     
-    const res = await fetch(API_BASE, {
+    const res = await fetch(`${API_BASE}?${params}`, {
       headers: {'Authorization': `Bearer ${token}`,},
     })
     const data = await res.json()
@@ -202,7 +206,7 @@ async function load() {
 
 <style scoped>
 @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Outfit:wght@300;400;500;600&display=swap');
-:root {
+.all-lots {
   --surface:#ffffff; --bg:#f4f5f7; --text:#111827; --muted:#6b7280;
   --border:#e5e7eb; --accent:#c8873a; --danger-col:#dc2626;
   --ok-col:#16a34a; --warn-col:#d97706;

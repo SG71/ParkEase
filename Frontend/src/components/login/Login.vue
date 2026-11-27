@@ -105,8 +105,9 @@
 
 <script setup>
 import { ref, reactive } from 'vue'
+import { API_BASE_URL } from '@/services/api'
 
-const API_URL = 'http://localhost:5000/auth/userlogin'
+const API_URL = `${API_BASE_URL}/auth/userlogin`
 
 const showPwd    = ref(false)
 const loading    = ref(false)
@@ -171,7 +172,7 @@ async function submitForm() {
       password: form.password.trim(),
     }
     // Only include lat/lng if user opted in and GPS resolved
-    if (form.sendLocation && form.latitude && form.longitude) {
+    if (form.sendLocation && form.latitude !== null && form.longitude !== null) {
       payload.latitude  = form.latitude
       payload.longitude = form.longitude
     }
@@ -193,11 +194,7 @@ async function submitForm() {
 
       // Redirect based on role
       setTimeout(() => {
-        if (data.user.role === 'PARKING_MERCHANT') {
-          window.location.href = '/merchant/dashboard'
-        } else {
-          window.location.href = '/userdashboard'
-        }
+        window.location.href = data.user.role === 'M' ? '/merchantdashboard' : '/userdashboard'
       }, 1500)
       return
     }
@@ -231,7 +228,7 @@ const stats = [
 <style scoped>
 @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,400&family=Syne:wght@300;400;500;600&display=swap');
 
-:root {
+.login-page {
   --bg: #f7f4ef;
   --surface: #ffffff;
   --dark: #111118;

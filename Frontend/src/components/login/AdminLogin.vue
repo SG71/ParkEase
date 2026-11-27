@@ -83,10 +83,11 @@
 <script setup>
 import { ref, reactive } from 'vue'
 import { useRouter } from 'vue-router'
+import { API_BASE_URL } from '@/services/api'
 
 const router = useRouter()
 
-const API_URL = 'http://localhost:5000/auth/adminlogin'
+const API_URL = `${API_BASE_URL}/auth/adminlogin`
 
 const showPwd     = ref(false)
 const loading     = ref(false)
@@ -151,7 +152,7 @@ async function submitForm() {
 <style scoped>
 @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500&family=Outfit:wght@300;400;500;600&display=swap');
 
-:root {
+.admin-login {
   --bg: #080c14;
   --surface: #0d1320;
   --surface2: #131b2e;

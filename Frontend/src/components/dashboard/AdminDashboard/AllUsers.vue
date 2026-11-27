@@ -142,7 +142,9 @@
 <script setup>
 import { ref, computed, watch, onMounted } from 'vue'
 
-const API_BASE = 'http://localhost:5000/admin/viewusers'
+import { API_BASE_URL } from '@/services/api'
+
+const API_BASE = `${API_BASE_URL}/admin/viewusers`
 
 const loading    = ref(false)
 const error      = ref('')
@@ -221,8 +223,7 @@ async function fetchUsers() {
     if (res.status === 401) { error.value = 'Unauthorised. Please log in again.'; return }
     error.value = data.message || 'Something went wrong.'
   } catch (e) {
-    console.error(e)
-    globalError.value = e.message || 'Network error'
+    error.value = e.message || 'Network error. Please check your connection.'
   } finally {
     loading.value = false
   }
@@ -250,7 +251,7 @@ export default {
 
 <style scoped>
 @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Outfit:wght@300;400;500;600&display=swap');
-:root {
+.all-users {
   --surface:#ffffff; --bg:#f4f5f7; --text:#111827; --muted:#6b7280;
   --border:#e5e7eb; --accent:#c8873a; --danger-col:#dc2626;
   --font-body:'Outfit','Segoe UI',sans-serif; --font-mono:'JetBrains Mono',monospace;

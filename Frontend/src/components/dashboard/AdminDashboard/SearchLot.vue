@@ -54,14 +54,14 @@
       <div class="lot-header-card">
         <div class="lot-id-badge">#{{ result.parking_lot.id }}</div>
         <div class="lot-main">
-          <h2 class="lot-name">{{ result.parking_lot.name }}</h2>
+          <h2 class="lot-name">{{ result.parking_lot.location_name }}</h2>
           <div class="lot-location">
             <svg viewBox="0 0 20 20" fill="currentColor" width="13" height="13"><path fill-rule="evenodd" d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z" clip-rule="evenodd"/></svg>
             {{ result.parking_lot.city }}, {{ result.parking_lot.state }}, {{ result.parking_lot.country }}
           </div>
         </div>
-        <div class="lot-status-badge" :class="result.parking_lot.is_active ? 'active' : 'inactive'">
-          {{ result.parking_lot.is_active ? 'Active' : 'Inactive' }}
+        <div class="lot-status-badge" :class="result.parking_lot.available === 'ACTIVE' ? 'active' : 'inactive'">
+          {{ result.parking_lot.available }}
         </div>
       </div>
 
@@ -83,7 +83,7 @@
         <div class="floor-card" v-for="floor in result.parking_lot.floors" :key="floor.id">
           <div class="floor-header" @click="toggleFloor(floor.id)">
             <div class="floor-left">
-              <span class="floor-name">{{ floor.name ?? `Floor ${floor.floor_number}` }}</span>
+              <span class="floor-name">{{ floor.label ?? `Floor ${floor.floor_id}` }}</span>
               <span class="floor-meta">{{ floor.spots?.length ?? 0 }} spots</span>
             </div>
             <div class="floor-right">
@@ -111,10 +111,10 @@
               v-for="spot in floor.spots"
               :key="spot.id"
               class="spot-chip"
-              :class="spot.is_occupied ? 'occupied' : 'free'"
-              :title="`Spot ${spot.spot_number} — ${spot.is_occupied ? 'Occupied' : 'Free'}`"
+              :class="spot.status === 'SPOT_BOOKED' ? 'occupied' : (spot.available === 'ACTIVE' ? 'free' : 'blocked')"
+              :title="`Spot ${spot.spot} — ${spot.status === 'SPOT_BOOKED' ? 'Occupied' : (spot.available === 'ACTIVE' ? 'Free' : 'Unavailable')}`"
             >
-              {{ spot.spot_number }}
+              {{ spot.spot }}
             </div>
             <div v-if="!floor.spots?.length" class="no-spots">No spots defined</div>
           </div>
@@ -159,7 +159,9 @@
 <script setup>
 import { ref, computed } from 'vue'
 
-const API_BASE = 'http://localhost:5000/admin/searchlot'
+import { API_BASE_URL } from '@/services/api'
+
+const API_BASE = `${API_BASE_URL}/admin/searchlot`
 
 const lotId          = ref('')
 const loading        = ref(false)
@@ -185,13 +187,13 @@ function initials(name = '') {
 }
 
 function availableSpots(floor) {
-  return floor.spots?.filter(s => !s.is_occupied).length ?? 0
+  return floor.spots?.filter(s => s.status === 'SPOT_AVAILABLE' && s.available === 'ACTIVE').length ?? 0
 }
 
 function occupancyPct(floor) {
   const total = floor.spots?.length ?? 0
   if (!total) return 0
-  const occupied = floor.spots.filter(s => s.is_occupied).length
+  const occupied = floor.spots.filter(s => s.status === 'SPOT_BOOKED').length
   return Math.round((occupied / total) * 100)
 }
 
@@ -208,14 +210,14 @@ const lotStats = computed(() => {
   const floors = lot.floors ?? []
   const allSpots = floors.flatMap(f => f.spots ?? [])
   const totalSpots = allSpots.length
-  const occupied   = allSpots.filter(s => s.is_occupied).length
-  const available  = totalSpots - occupied
+  const occupied   = allSpots.filter(s => s.status === 'SPOT_BOOKED').length
+  const available  = allSpots.filter(s => s.status === 'SPOT_AVAILABLE' && s.available === 'ACTIVE').length
   return [
     { label: 'Floors',          value: floors.length },
     { label: 'Total Spots',     value: totalSpots },
     { label: 'Available Spots', value: available },
     { label: 'Occupied Spots',  value: occupied },
-    { label: 'Price / Hour',    value: lot.price_per_hour != null ? `₹${lot.price_per_hour}` : '—' },
+    { label: 'Price / Hour',    value: lot.price != null ? lot.price : '—' },
     { label: 'Lot ID',          value: `#${lot.id}` },
   ]
 })
@@ -266,7 +268,7 @@ async function search() {
 <style scoped>
 @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Outfit:wght@300;400;500;600&display=swap');
 
-:root {
+.search-lot {
   --surface: #ffffff;
   --bg: #f4f5f7;
   --text: #111827;
@@ -597,6 +599,7 @@ async function search() {
 }
 .spot-chip.free     { background: #dcfce7; color: #15803d; }
 .spot-chip.occupied { background: #fee2e2; color: #b91c1c; }
+.spot-chip.blocked  { background: #f1f3f5; color: #64707a; }
 .no-spots { font-size: 0.82rem; color: var(--muted); }
 
 /* Owner card */

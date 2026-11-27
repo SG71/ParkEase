@@ -221,7 +221,9 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 
-const API_BASE = 'http://localhost:5000/user'
+import { API_BASE_URL } from '@/services/api'
+
+const API_BASE = `${API_BASE_URL}/user`
 
 const emit = defineEmits(['booking-success'])
 
@@ -265,16 +267,15 @@ async function searchNearby() {
   searchPerformed.value = true
 
   try {
-    const res = await fetch(`${API_BASE}/booking`, {
-      method: 'GET',
-      headers: authHeaders(),
-      body: JSON.stringify({ radius_km: searchForm.value.radius_km })
+    const params = new URLSearchParams({ radius_km: String(searchForm.value.radius_km) })
+    const res = await fetch(`${API_BASE}/booking?${params}`, {
+      headers: authHeaders()
     })
     const data = await res.json()
 
     if (res.ok) {
-      lots.value = data.parking_lots
-      conversionApplied.value = data.conversion
+      lots.value = data.parking_lots || []
+      conversionApplied.value = Boolean(data.conversion)
       return
     }
 
@@ -298,7 +299,7 @@ async function selectLot(lot) {
   floors.value = []
 
   try {
-    const res = await fetch(`${API_BASE}/api/user/floors/${lot.lot_id}`, {
+    const res = await fetch(`${API_BASE}/lots/${lot.lot_id}/floors`, {
       headers: authHeaders()
     })
     const data = await res.json()
@@ -323,7 +324,7 @@ async function selectFloor(floor) {
   spots.value = []
 
   try {
-    const res = await fetch(`${API_BASE}/api/user/spots/${selectedLot.value.lot_id}/${floor.floor_id}`, {
+    const res = await fetch(`${API_BASE}/lots/${selectedLot.value.lot_id}/floors/${floor.floor_id}/spots`, {
       headers: authHeaders()
     })
     const data = await res.json()
@@ -346,10 +347,18 @@ function selectSpot(spot) {
   selectedSpot.value = spot
 
   const now = new Date()
+  now.setSeconds(0, 0)
+  now.setMinutes(now.getMinutes() + 1)
   const leaving = new Date(now.getTime() + 2 * 60 * 60 * 1000) // +2hrs default
 
-  bookingForm.value.parking_timestamp = now.toISOString().slice(0, 16)
-  bookingForm.value.leaving_timestamp = leaving.toISOString().slice(0, 16)
+  bookingForm.value.parking_timestamp = toLocalDateTimeInput(now)
+  bookingForm.value.leaving_timestamp = toLocalDateTimeInput(leaving)
+}
+
+function toLocalDateTimeInput(date) {
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60000)
+    .toISOString()
+    .slice(0, 16)
 }
 
 async function confirmBooking() {
@@ -361,10 +370,17 @@ async function confirmBooking() {
     return
   }
 
+  const parkingTime = new Date(bookingForm.value.parking_timestamp)
+  const leavingTime = new Date(bookingForm.value.leaving_timestamp)
+  if (parkingTime < new Date() || leavingTime <= parkingTime) {
+    bookingError.value = 'Choose a future parking time and a later leaving time.'
+    return
+  }
+
   bookingLoading.value = true
 
   try {
-    const res = await fetch(`${API_BASE}/api/user/booking`, {
+    const res = await fetch(`${API_BASE}/booking`, {
       method: 'POST',
       headers: authHeaders(),
       body: JSON.stringify({
@@ -405,7 +421,7 @@ onMounted(() => {
 
 <style scoped>
 @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Outfit:wght@300;400;500;600&display=swap');
-:root {
+.booking-view {
   --surface:#ffffff; --bg:#f4f5f7; --text:#111827; --muted:#6b7280;
   --border:#e5e7eb; --accent:#c8873a; --danger-col:#dc2626; --ok-col:#16a34a;
   --font-body:'Outfit','Segoe UI',sans-serif; --font-mono:'JetBrains Mono',monospace;

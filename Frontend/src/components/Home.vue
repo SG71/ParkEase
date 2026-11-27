@@ -4,7 +4,7 @@
     <!-- Navbar -->
     <nav class="navbar">
       <div class="nav-inner">
-        <a class="brand" href="#">Park<span>Ease</span></a>
+        <router-link class="brand" to="/">Park<span>Ease</span></router-link>
         <button class="hamburger" @click="menuOpen = !menuOpen" aria-label="Toggle navigation">
           <span :class="{ open: menuOpen }"></span>
           <span :class="{ open: menuOpen }"></span>
@@ -13,6 +13,7 @@
         <ul class="nav-links" :class="{ active: menuOpen }">
           <li><router-link to="/register" @click="menuOpen = false">Registration</router-link></li>
           <li><router-link to="/login" @click="menuOpen = false">Login</router-link></li>
+          <li><router-link to="/adminlogin" @click="menuOpen = false">Admin</router-link></li>
         </ul>
       </div>
     </nav>
@@ -28,8 +29,8 @@
           Find, reserve, and pay for parking easily in real-time.
         </p>
         <div class="hero-actions">
-          <a href="/register" class="btn-primary">Get Started</a>
-          <a href="/login" class="btn-ghost">Sign In</a>
+          <router-link to="/register" class="btn-primary">Get Started</router-link>
+          <router-link to="/login" class="btn-ghost">Sign In</router-link>
         </div>
       </div>
       <div class="hero-badge">
@@ -81,7 +82,7 @@
         </div>
       </div>
       <div class="footer-bottom">
-        <span>&copy; 2025 ParkEase. All rights reserved.</span>
+        <span>&copy; {{ currentYear }} ParkEase. All rights reserved.</span>
       </div>
     </footer>
 
@@ -96,6 +97,7 @@ import realTime from '@/assets/real-time-availability.jpg'
 import securePayment from '@/assets/secure-payment.jpg'
 
 const menuOpen = ref(false)
+const currentYear = new Date().getFullYear()
 
 const features = [
   {
@@ -124,7 +126,7 @@ const features = [
 @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;1,400&family=DM+Sans:wght@300;400;500&display=swap');
 
 /* ── Tokens ── */
-:root {
+.home {
   --bg: #0a0b0f;
   --surface: #13151c;
   --surface2: #1c1f2b;

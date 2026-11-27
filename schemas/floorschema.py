@@ -38,3 +38,6 @@ class FloorSchema(Schema):
 
     def get_label(self, obj):
         return obj.label
+
+    def get_total_spot_count(self, obj):
+        return obj.total_spot_count

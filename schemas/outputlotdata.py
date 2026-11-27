@@ -3,6 +3,7 @@ from schemas.outputuserdata import User
 
 class Spot(Schema):
     id = fields.Int()
+    spot_id = fields.Int()
     spot = fields.Method("get_full_spot_id")
     status = available = fields.Function(lambda obj: obj.status.name if obj.status else None)
     available = fields.Function(lambda obj: obj.available.name if obj.available else None)
@@ -29,6 +30,9 @@ class Lot(Schema):
     id = fields.Int()
     location_name = fields.Str()
     price = fields.Float()
+    country = fields.Str()
+    state = fields.Str()
+    city = fields.Str()
     address = fields.Method("get_full_address")
     available = fields.Function(lambda obj: obj.available.name if obj.available else None)
     floors = fields.List(fields.Nested(Floor))

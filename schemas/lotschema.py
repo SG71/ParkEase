@@ -102,15 +102,15 @@ class LotSchema(Schema):
         seen = set()
 
         for f in floors:
-            fid = f.get("floor_id")
+            fid = f.get("floor_number")
 
             if fid in seen:
-                raise ValidationError({"floors": [f"Duplicate floor_id: {fid}"]})
+                raise ValidationError({"floors": [f"Duplicate floor_number: {fid}"]})
 
             seen.add(fid)
 
-            if f.get("total_spots", 0) <= 0:
-                raise ValidationError({"floors": "total_spots must be > 0"})
+            if f.get("total_number_of_spots", 0) <= 0:
+                raise ValidationError({"floors": "total_number_of_spots must be > 0"})
 
     @post_load
     def create_lot(self, data, **kwargs):
@@ -132,27 +132,21 @@ class LotSchema(Schema):
             location_coordinates=point,
         )
 
-        all_spots = []
-
         for floor_data in floors_data:
-            total_spots = floor_data.pop("total_spots")
-
-            floor_data["available"] = AvailableStatus(
+            total_spots = floor_data.pop("total_number_of_spots")
+            floor_number = floor_data.pop("floor_number")
+            available = AvailableStatus(
                 floor_data.get("available", "ACTIVE").upper()
             )
 
-            floor = Floor(**floor_data)
+            floor = Floor(floor_id=floor_number, available=available)
             lot.floors.append(floor)
 
             for i in range(1, total_spots + 1):
-                spot = ParkingSpot(
+                floor.spots.append(ParkingSpot(
                     spot_id=i,
-                    floor=floor,
                     status=BookingStatus.SPOT_AVAILABLE,
                     available=AvailableStatus.ACTIVE,
-                )
-                all_spots.append(spot)
-
-        db.session.bulk_save_objects(all_spots)
+                ))
 
         return lot
