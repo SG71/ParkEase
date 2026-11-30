@@ -4,6 +4,9 @@ venv/
 .env/
 .flaskenv
 
+# Ignore installed Node.js dependencies
+node_modules/
+
 # Ignore Python cache
 __pycache__/
 *.py[cod]
@@ -25,6 +28,6 @@ Thumbs.db
 *.db
 
 # Ignore migration auto-generated cache (but keep migration scripts)
-migrations/*.pyc
-migrations/__pycache__/
-migrations/*.log
+backend/migrations/*.pyc
+backend/migrations/__pycache__/
+backend/migrations/*.log

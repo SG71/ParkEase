@@ -1,8 +1,11 @@
 import csv
+from pathlib import Path
 
 postal_patterns = {}
 
-with open('PostCodes.csv', newline='', encoding='utf-8') as f:
+with (Path(__file__).with_name('PostCodes.csv')).open(
+    newline='', encoding='utf-8'
+) as f:
     reader = csv.DictReader(f)
     for row in reader:
         iso = row['ISO'].strip()

@@ -1,0 +1,312 @@
+openapi: 3.0.3
+info:
+  title: ParkEase API
+  version: 1.0.0
+  description: OpenAPI route and authentication reference for the ParkEase Flask API.
+servers:
+  - url: http://localhost:8000
+tags:
+  - name: Authentication
+  - name: User
+  - name: Merchant
+  - name: Administrator
+  - name: Token
+paths:
+  /auth/userlogin:
+    post:
+      tags: [Authentication]
+      summary: Log in a parking user
+      security: []
+      responses:
+        "200":
+          description: Login result and token data.
+  /auth/adminlogin:
+    post:
+      tags: [Authentication]
+      summary: Log in an administrator
+      security: []
+      responses:
+        "200":
+          description: Login result and token data.
+  /auth/registration:
+    post:
+      tags: [Authentication]
+      summary: Register a user
+      security: []
+      responses:
+        "201":
+          description: Registration result.
+  /auth/logoutcurrent:
+    post:
+      tags: [Authentication]
+      summary: Revoke the current access token
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Logout result.
+  /auth/logoutrefresh:
+    post:
+      tags: [Authentication]
+      summary: Revoke a refresh token
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Logout result.
+  /user/booking:
+    get:
+      tags: [User]
+      summary: Search parking availability
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Matching parking availability.
+    post:
+      tags: [User]
+      summary: Create a parking booking
+      security:
+        - BearerAuth: []
+      responses:
+        "201":
+          description: Booking result.
+  /user/release:
+    post:
+      tags: [User]
+      summary: Release an active booking
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Release result.
+  /user/releasedrecord:
+    get:
+      tags: [User]
+      summary: List released booking records
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Released booking records.
+  /user/userdashboard:
+    get:
+      tags: [User]
+      summary: Get the user dashboard
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Dashboard data.
+  /user/extension:
+    post:
+      tags: [User]
+      summary: Extend an active booking
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Booking extension result.
+  /user/lots/{lot_id}/floors:
+    get:
+      tags: [User]
+      summary: List floors and availability for a parking lot
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: lot_id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Floors for the selected lot.
+  /user/lots/{lot_id}/floors/{floor_id}/spots:
+    get:
+      tags: [User]
+      summary: List spots on a parking lot floor
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: lot_id
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: floor_id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Spots for the selected floor.
+  /admin/admindashboard:
+    get:
+      tags: [Administrator]
+      summary: Get the administrator dashboard
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Dashboard data.
+  /admin/searchuser:
+    get:
+      tags: [Administrator]
+      summary: Search for a user
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Matching user data.
+  /admin/viewusers:
+    get:
+      tags: [Administrator]
+      summary: List users
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: User records.
+  /admin/searchlot:
+    get:
+      tags: [Administrator]
+      summary: Search for a parking lot
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Matching parking lot data.
+  /admin/lotlist:
+    get:
+      tags: [Administrator]
+      summary: List parking lots
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Parking lot records.
+  /merchant/merchantdashboard:
+    get:
+      tags: [Merchant]
+      summary: Get the merchant dashboard
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Dashboard data.
+  /merchant/createlot:
+    post:
+      tags: [Merchant]
+      summary: Create a parking lot
+      security:
+        - BearerAuth: []
+      responses:
+        "201":
+          description: Parking lot creation result.
+  /merchant/updateprice:
+    post:
+      tags: [Merchant]
+      summary: Update parking prices
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Price update result.
+  /merchant/addfloor:
+    post:
+      tags: [Merchant]
+      summary: Add a floor to a parking lot
+      security:
+        - BearerAuth: []
+      responses:
+        "201":
+          description: Floor creation result.
+  /merchant/addspots:
+    post:
+      tags: [Merchant]
+      summary: Add spots to a floor
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Spot creation result.
+  /merchant/blockfloor:
+    post:
+      tags: [Merchant]
+      summary: Block or unblock a floor
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Floor update result.
+  /merchant/blockspot:
+    post:
+      tags: [Merchant]
+      summary: Block or unblock a parking spot
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Spot update result.
+  /merchant/blocklot:
+    post:
+      tags: [Merchant]
+      summary: Block or unblock a parking lot
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Lot update result.
+  /merchant/deletefloor:
+    post:
+      tags: [Merchant]
+      summary: Delete a floor
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Floor deletion result.
+  /merchant/deletespot:
+    post:
+      tags: [Merchant]
+      summary: Delete a parking spot
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Spot deletion result.
+  /merchant/deletelot:
+    post:
+      tags: [Merchant]
+      summary: Delete a parking lot
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Lot deletion result.
+  /token/protected:
+    get:
+      tags: [Token]
+      summary: Check the current access token
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Token identity and claims.
+  /token/refresh:
+    post:
+      tags: [Token]
+      summary: Issue a new access token
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Refreshed access token.
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
