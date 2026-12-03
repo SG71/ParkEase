@@ -7,6 +7,9 @@ venv/
 # Ignore installed Node.js dependencies
 node_modules/
 
+# Ignore Celery Beat runtime state
+celerybeat-schedule*
+
 # Ignore Python cache
 __pycache__/
 *.py[cod]
